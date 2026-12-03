@@ -1,2 +1,2 @@
-{"template":"building/mixed-use","danger":["stairs"],"crack":["office"],
- "tags":[{"part":"stairs","text":"(API 계약 불일치)","ref":"/api/v2/cart"},{"part":"office","text":"(강결합)","ref":"server/cart.ts"}]}
+{"template":"building/mixed-use","state":{"stairs":"broken","office":"warn"},
+ "tags":[{"part":"stairs","text":"(고장: API 불일치)","ref":"/api/v2/cart"},{"part":"office","text":"(흔들림: 강결합)","ref":"server/cart.ts"}]}

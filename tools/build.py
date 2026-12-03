@@ -3,14 +3,25 @@
     python tools/build.py
 
 Writes:
-  plugin/skills/show-by-analogy/templates/<world>/<shape>.svg   plain SVG (inline attributes only)
-  plugin/skills/show-by-analogy/references/parts.md             part ids, meanings, label/smoke points
+  plugin/skills/show-by-analogy/templates/<world>/<shape>.svg   every part drawn in three states
+  plugin/skills/show-by-analogy/references/parts.md             part ids, meanings, label points, wobble pivots
   plugin/skills/show-by-analogy/examples/<name>.svg             from examples/<name>.json
+  prototype/<name>-animated.svg                                  the same, with the wobble switched on (local preview)
   plugin/.claude-plugin/icon.png                                 512px listing icon
 
-The directory only accepts SVGs that just draw: no <style>, script, link, title
-metadata or data-* attributes. So every colour is an inline attribute and states
-are applied by swapping hex values inside a part's <g>.
+Look: Hairline-like line drawing. White plates, thin grey lines, and one dark
+line for whatever is wrong. A state is never a colour: a part at risk leans and
+shows a hairline crack (and wobbles when animated); a broken part sinks, tilts,
+cracks through and drops a chunk.
+
+Each part in a template is
+  <g id="pillar-2">
+    <g id="pillar-2-ok">...</g>
+    <g id="pillar-2-warn" display="none">...</g>
+    <g id="pillar-2-broken" display="none">...</g>
+  </g>
+so choosing a state is flipping two display attributes. The directory only
+accepts SVGs that just draw, so templates hold no <style>, animation or data-*.
 """
 import json
 import math
@@ -27,22 +38,16 @@ LABEL_COL = 170
 FONT = "Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
 MONO = "ui-monospace, Consolas, monospace"
 
-PAL = {
-    "base":   {"t": "#EEEAE2", "l": "#D9D3C7", "r": "#C4BDAF", "stroke": "#4A4A4A"},
-    "accent": {"t": "#DCE6F0", "l": "#B9CCE0", "r": "#9DB6D0", "stroke": "#4A4A4A"},
-    "danger": {"t": "#F6C9C5", "l": "#EBA39D", "r": "#DC8178", "stroke": "#B3261E"},
-    "wip":    {"t": "#F8E7B0", "l": "#EFD58A", "r": "#E2C266", "stroke": "#4A4A4A"},
-}
-LINE = {"pipe": ("#5B84B1", 5), "road": ("#9AA0A6", 9)}
-RED, GREY = "#B3261E", "#666666"
+PAPER, LINE_C, INK, CREASE = "#FFFFFF", "#A4A4AC", "#232327", "#C9C9CF"
+SW, SW_HI = 1.0, 1.5
+LINE_W = {"pipe": 3, "road": 6}
+STATES = ("ok", "warn", "broken")
+WARN_TILT, BROKEN_TILT, SINK = 3, 7, 0.3  # degrees, degrees, share of height lost
 
 
 class Part:
-    def __init__(self, pid, name, meaning, faces, anchor, top, kind="box", pal="base",
-                 line=None, group=None):
-        self.pid, self.name, self.meaning = pid, name, meaning
-        self.faces, self.anchor, self.top = faces, anchor, top
-        self.kind, self.pal, self.line, self.group = kind, pal, line, group
+    def __init__(self, pid, name, meaning, kind, geo, group=None):
+        self.pid, self.name, self.meaning, self.kind, self.geo, self.group = pid, name, meaning, kind, geo, group
 
 
 class Scene:
@@ -50,122 +55,165 @@ class Scene:
         self.key, self.title, self.when = key, title, when
         self.parts, self.pts = [], []
 
-    def P(self, x, y, z=0.0):
+    def P(self, x, y, z=0.0, track=True):
         p = ((x - y) * C30 * U, (x + y) * S30 * U - z * U)
-        self.pts.append(p)
+        if track:
+            self.pts.append(p)
         return p
 
-    def box(self, pid, name, meaning, x, y, z, w, d, h, pal="base", group=None):
-        P = self.P
-        faces = [
-            ("t", [P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)]),
-            ("l", [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)]),
-            ("r", [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)]),
-        ]
-        self.parts.append(Part(pid, name, meaning, faces, P(x + w, y + d / 2, z + h / 2),
-                               P(x + w / 2, y + d / 2, z + h), pal=pal, group=group))
+    def box(self, pid, name, meaning, x, y, z, w, d, h, group=None):
+        for q in ((x, y, z), (x + w, y + d, z + h), (x, y + d, z), (x + w, y, z + h)):
+            self.P(*q)
+        self.parts.append(Part(pid, name, meaning, "box", (x, y, z, w, d, h), group))
 
     def pyramid(self, pid, name, meaning, x, y, z, w, d, h):
-        P = self.P
-        apex = P(x + w / 2, y + d / 2, z + h)
-        faces = [("l", [P(x, y + d, z), P(x + w, y + d, z), apex]),
-                 ("r", [P(x + w, y, z), P(x + w, y + d, z), apex])]
-        self.parts.append(Part(pid, name, meaning, faces,
-                               P(x + w * 0.85, y + d * 0.6, z + h * 0.35), apex))
+        for q in ((x, y + d, z), (x + w, y, z), (x + w / 2, y + d / 2, z + h)):
+            self.P(*q)
+        self.parts.append(Part(pid, name, meaning, "pyr", (x, y, z, w, d, h)))
 
     def line(self, pid, name, meaning, kind, pts3):
-        ps = [self.P(*p) for p in pts3]
-        mid = ps[len(ps) // 2]
-        self.parts.append(Part(pid, name, meaning, None, mid, mid, kind="line", line=(kind, ps)))
+        for q in pts3:
+            self.P(*q)
+        self.parts.append(Part(pid, name, meaning, "line", (kind, pts3)))
 
-    # -- geometry helpers
     def bounds(self):
         xs, ys = [p[0] for p in self.pts], [p[1] for p in self.pts]
-        pad = 24
-        x0, y0 = min(xs) - pad, min(ys) - pad - 40
+        pad = 28
+        x0, y0 = min(xs) - pad, min(ys) - pad - 20
         w, h = max(xs) - x0 + pad + LABEL_COL, max(ys) - y0 + pad
         return x0, y0, w, h, max(xs) + pad
 
-    def anchors(self):
-        """Grouped parts (stairs) share one anchor: the middle step."""
+    def keys(self):
         out = {}
         for p in self.parts:
             out.setdefault(p.group or p.pid, []).append(p)
-        return {k: (v[len(v) // 2].anchor, v[-1].top, v[0]) for k, v in out.items()}
+        return out
+
+    def anchor(self, key):
+        """Label point (side of the part) and wobble pivot (middle of its base)."""
+        p = self.keys()[key]
+        p = p[len(p) // 2]
+        P = lambda *a: self.P(*a, track=False)
+        if p.kind == "line":
+            ps = [P(*q) for q in p.geo[1]]
+            m = ps[len(ps) // 2]
+            return m, m
+        x, y, z, w, d, h = p.geo
+        if p.kind == "pyr":
+            return P(x + w * 0.85, y + d * 0.6, z + h * 0.35), P(x + w / 2, y + d, z)
+        return P(x + w, y + d / 2, z + h / 2), P(x + w / 2, y + d, z)
 
 
 def fmt(ps):
     return " ".join(f"{a:.1f},{b:.1f}" for a, b in ps)
 
 
-def render(scene, spec=None):
+def box_faces(P, x, y, z, w, d, h):
+    return [
+        [P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)],
+        [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)],
+        [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)],
+    ]
+
+
+def crack(P, x, y, z, w, d, h, share):
+    """A zigzag up the near-left face, climbing `share` of the height."""
+    pts, n = [], 6
+    for j in range(n + 1):
+        pts.append(P(x + w * (0.45 + (0.12 if j % 2 else -0.1)), y + d, z + h * (0.08 + share * j / n)))
+    return pts
+
+
+def draw_part(scene, p, state, ind, chunk=True):
+    """SVG lines for one part in one state."""
+    P = lambda *a: scene.P(*a, track=False)
+    hi = state != "ok"
+    stroke, sw = (INK, SW_HI) if hi else (LINE_C, SW)
+    out = []
+    if p.kind == "line":
+        kind, pts3 = p.geo
+        ps = [P(*q) for q in pts3]
+        dash = {"ok": "", "warn": ' stroke-dasharray="7 4"', "broken": ' stroke-dasharray="16 12"'}[state]
+        width = LINE_W[kind]
+        out.append(f'{ind}<polyline points="{fmt(ps)}" fill="none" stroke="{stroke if hi else CREASE}" '
+                   f'stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"{dash}/>')
+        return out
+    x, y, z, w, d, h = p.geo
+    _, (px, py) = scene.anchor(p.group or p.pid)
+    tilt = {"ok": 0, "warn": WARN_TILT, "broken": BROKEN_TILT}[state]
+    tr = f' transform="rotate({tilt} {px:.1f} {py:.1f})"' if tilt and p.kind == "box" and h > 1 else ""
+    out.append(f'{ind}<g stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round" fill="{PAPER}"{tr}>')
+    if p.kind == "pyr":
+        dz = -0.8 if state == "broken" else 0
+        apex = P(x + w / 2 + (0.6 if state == "broken" else 0), y + d / 2, z + h + dz)
+        for face in ([P(x, y + d, z), P(x + w, y + d, z), apex], [P(x + w, y, z), P(x + w, y + d, z), apex]):
+            out.append(f'{ind}  <polygon points="{fmt(face)}"/>')
+        if state != "ok":
+            a, b = P(x + w * 0.3, y + d, z), apex
+            mid = [(a[0] * (1 - t) + b[0] * t + (4 if i % 2 else -4), a[1] * (1 - t) + b[1] * t)
+                   for i, t in enumerate([k / 5 * (1 if state == "broken" else 0.5) for k in range(6)])]
+            out.append(f'{ind}  <polyline points="{fmt(mid)}" fill="none"/>')
+        out.append(f"{ind}</g>")
+        return out
+    hh = h * (1 - SINK) if state == "broken" and h > 1 else h
+    for face in box_faces(P, x, y, z, w, d, hh):
+        out.append(f'{ind}  <polygon points="{fmt(face)}"/>')
+    if state != "ok" and hh > 0.8:
+        share = 0.45 if state == "warn" else 0.85
+        dash = ' stroke-dasharray="3 2"' if state == "warn" else ""
+        out.append(f'{ind}  <polyline points="{fmt(crack(P, x, y, z, w, d, hh, share))}" fill="none"{dash}/>')
+    out.append(f"{ind}</g>")
+    if chunk and state == "broken" and h > 1:
+        cw = max(min(w, d) * 0.6, 0.5)
+        out.append(f'{ind}<g stroke="{INK}" stroke-width="{SW_HI}" stroke-linejoin="round" fill="{PAPER}">')
+        for face in box_faces(P, x + w + 0.25, y + d + 0.1, z, cw, cw * 0.8, cw * 0.6):
+            out.append(f'{ind}  <polygon points="{fmt(face)}"/>')
+        out.append(f"{ind}</g>")
+    return out
+
+
+def render(scene, spec=None, animate=False):
     spec = spec or {}
-    danger, wip = set(spec.get("danger", [])), set(spec.get("wip", []))
-    x0, y0, w, h, lx = scene.bounds()
-    A = scene.anchors()
-    bad = (danger | wip | set(spec.get("crack", [])) | set(spec.get("smoke", []))
-           | {t["part"] for t in spec.get("tags", [])}) - A.keys()
+    state = spec.get("state", {})
+    keys = scene.keys()
+    bad = (set(state) | {t["part"] for t in spec.get("tags", [])}) - keys.keys()
     if bad:
-        raise SystemExit(f"{scene.key}: unknown part ids {sorted(bad)}; valid {sorted(A)}")
+        raise SystemExit(f"{scene.key}: unknown part ids {sorted(bad)}; valid {sorted(keys)}")
+    x0, y0, w, h, lx = scene.bounds()
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h:.0f}" '
            f'viewBox="{x0:.0f} {y0:.0f} {w:.0f} {h:.0f}">']
-    open_group = None
-    for p in scene.parts:
-        key = p.group or p.pid
-        state = "danger" if key in danger else "wip" if key in wip else None
-        if p.kind == "line":
-            kind, ps = p.line
-            color, width = LINE[kind]
-            if state == "danger":
-                color = "#DC8178"
-            elif state == "wip":
-                color = "#E2C266"
-            dash = ' stroke-dasharray="6 4"' if state == "wip" else ""
-            out.append(f'  <polyline id="{p.pid}" points="{fmt(ps)}" fill="none" stroke="{color}" '
-                       f'stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"{dash}/>')
-            continue
-        pal = PAL[state or p.pal]
-        sw = "2" if state == "danger" else "1.25"
-        dash = ' stroke-dasharray="5 3"' if state == "wip" else ""
-        if p.group and open_group != p.group:
-            out.append(f'  <g id="{p.group}">')
-            open_group = p.group
-        elif not p.group and open_group:
-            out.append("  </g>")
-            open_group = None
-        ind = "    " if p.group else "  "
-        out.append(f'{ind}<g id="{p.pid}" stroke="{pal["stroke"]}" stroke-width="{sw}" '
-                   f'stroke-linejoin="round"{dash}>')
-        for face, ps in p.faces:
-            out.append(f'{ind}  <polygon points="{fmt(ps)}" fill="{pal[face]}"/>')
-        out.append(f"{ind}</g>")
-    if open_group:
+    for key, parts in keys.items():
+        cur = state.get(key, "ok")
+        out.append(f'  <g id="{key}">')
+        _, (px, py) = scene.anchor(key)
+        for st in STATES:
+            hide = "" if st == cur else ' display="none"'
+            out.append(f'    <g id="{key}-{st}"{hide}>')
+            body = []
+            for i, p in enumerate(parts):
+                body += draw_part(scene, p, st, "      ", chunk=i == len(parts) - 1)
+            if animate and st == "warn" and st == cur:
+                t = WARN_TILT
+                body.insert(0, f'      <animateTransform attributeName="transform" type="rotate" '
+                               f'values="{-t} {px:.1f} {py:.1f};{t} {px:.1f} {py:.1f};{-t} {px:.1f} {py:.1f}" '
+                               f'dur="1.1s" repeatCount="indefinite"/>')
+            out += body
+            out.append("    </g>")
         out.append("  </g>")
 
-    fx = []
-    for pid in spec.get("crack", []):
-        (ax, ay), _, _ = A[pid]
-        fx.append(f'    <path d="M{ax-6:.1f},{ay-22:.1f} l7,9 l-6,7 l8,10 l-5,8 l6,9" fill="none" '
-                  f'stroke="{RED}" stroke-width="2" stroke-linecap="round"/>')
-    for pid in spec.get("smoke", []):
-        _, (tx, ty), _ = A[pid]
-        for dx, dy, r in ((0, -10, 9), (10, -24, 12), (22, -40, 8)):
-            fx.append(f'    <circle cx="{tx+dx:.1f}" cy="{ty+dy:.1f}" r="{r}" fill="#8E8E8E" fill-opacity="0.55"/>')
-    out.append('  <g id="fx">' + ("\n" + "\n".join(fx) + "\n  " if fx else "") + "</g>")
-
     tags, last = [], -1e9
-    for t in sorted(spec.get("tags", []), key=lambda t: A[t["part"]][0][1]):
-        (ax, ay), _, _ = A[t["part"]]
+    for t in sorted(spec.get("tags", []), key=lambda t: scene.anchor(t["part"])[0][1]):
+        (ax, ay), _ = scene.anchor(t["part"])
         ly = max(ay, last + 32)
         last = ly
-        tags += [f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="3" fill="{RED}"/>',
+        tags += [f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="2.5" fill="{INK}"/>',
                  f'    <polyline points="{ax:.1f},{ay:.1f} {lx-8:.1f},{ly:.1f} {lx-2:.1f},{ly:.1f}" '
-                 f'fill="none" stroke="{RED}" stroke-width="1"/>',
+                 f'fill="none" stroke="{INK}" stroke-width="0.8"/>',
                  f'    <text x="{lx:.1f}" y="{ly+4:.1f}" font-family="{FONT}" font-size="12" '
-                 f'font-weight="600" fill="{RED}">{t["text"]}</text>']
+                 f'font-weight="600" fill="{INK}">{t["text"]}</text>']
         if t.get("ref"):
             tags.append(f'    <text x="{lx:.1f}" y="{ly+18:.1f}" font-family="{MONO}" font-size="11" '
-                        f'fill="{GREY}">{t["ref"]}</text>')
+                        f'fill="#6E6E76">{t["ref"]}</text>')
     out.append('  <g id="tags">' + ("\n" + "\n".join(tags) + "\n  " if tags else "") + "</g>")
     out.append("</svg>\n")
     return "\n".join(out)
@@ -179,7 +227,7 @@ def house():
     s.line("pipe", "배관", "데이터 흐름·큐", "pipe", [(10.4, 2, 0), (10.4, 2, 6.0), (11.6, 2, 6.8)])
     for i, x in enumerate((0.8, 4.6, 8.4), 1):
         s.box(f"pillar-{i}", f"기둥 {i}", "핵심 모듈 (왼쪽부터 계층 순)", x, 8.4, 0.6, 0.8, 0.8, 5)
-    s.box("door", "출입문", "외부 API·인증", 2.3, 9.4, 0.6, 1.6, 0.25, 2.8, pal="accent")
+    s.box("door", "출입문", "외부 API·인증", 2.3, 9.4, 0.6, 1.6, 0.25, 2.8)
     s.box("floor", "층 바닥", "공유 계층 (공통 유틸, 전역 상태)", 0, 0, 5.6, 10, 10, 0.6)
     s.pyramid("roof", "지붕", "UI·진입점", -0.5, -0.5, 6.2, 11, 11, 3.6)
     return s
@@ -195,7 +243,7 @@ def complex_():
     s.box("svc-1", "1동", "핵심 서비스", 1, 1, 0.5, 3.4, 3.4, 7)
     s.box("svc-2", "2동", "서비스 2", 6.6, 4.5, 0.5, 3.4, 3.4, 5.2)
     s.box("svc-3", "3동", "서비스 3", 11.8, 8, 0.5, 3.4, 3.4, 3.6)
-    s.box("door", "정문", "게이트웨이·외부 진입", 1.5, 12.3, 0.5, 2.4, 0.4, 1.8, pal="accent")
+    s.box("door", "정문", "게이트웨이·외부 진입", 1.5, 12.3, 0.5, 2.4, 0.4, 1.8)
     return s
 
 
@@ -204,11 +252,10 @@ def mixed_use():
     s.box("foundation", "기초", "런타임·DB", 0, 0, 0, 11, 9, 0.5)
     s.line("pipe", "배관", "데이터 흐름", "pipe", [(11.4, 1.5, 0), (11.4, 1.5, 6.4), (12.4, 1.5, 7.0)])
     s.box("shop", "1층 상가", "프론트엔드", 0.5, 0.5, 0.5, 8.5, 7.5, 3)
-    s.box("awning", "차양", "(장식, 대응 개념 없음)", 0.5, 8.0, 2.7, 8.5, 1.0, 0.25, pal="accent")
-    s.box("door", "출입문", "사용자 진입", 3.6, 8.0, 0.5, 1.8, 0.2, 2.1, pal="accent")
+    s.box("awning", "차양", "(장식, 대응 개념 없음)", 0.5, 8.0, 2.7, 8.5, 1.0, 0.25)
+    s.box("door", "출입문", "사용자 진입", 3.6, 8.0, 0.5, 1.8, 0.2, 2.1)
     for i in range(6):
-        s.box(f"stairs-{i}", "계단", "프론트↔백 API", 9.2, 6.6 - i, 0.5, 1.4, 1.0, 0.6 * (i + 1),
-              group="stairs")
+        s.box(f"stairs-{i}", "계단", "프론트↔백 API", 9.2, 6.6 - i, 0.5, 1.4, 1.0, 0.6 * (i + 1), group="stairs")
     s.box("floor", "층 바닥", "공유 타입·API 계약", 0.3, 0.3, 3.5, 8.9, 7.9, 0.4)
     s.box("office", "2층 사무실", "백엔드", 1, 1, 3.9, 7.5, 6.5, 3.0)
     s.box("roof", "옥상", "배포·호스팅", 0.8, 0.8, 6.9, 7.9, 6.9, 0.3)
@@ -220,14 +267,15 @@ SCENES = [house(), complex_(), mixed_use()]
 
 def parts_md():
     L = ["# 부위 표 (자동 생성: tools/build.py, 직접 고치지 않음)", "",
-         "좌표는 템플릿 SVG 좌표계 기준이에요. `라벨 점`은 라벨 점·지시선이 시작하는 곳, "
-         "`연기 점`은 연기 첫 원의 기준점이에요. `라벨 칸 x`는 라벨 글자를 놓는 세로줄이에요.", ""]
+         "좌표는 템플릿 SVG 좌표계 기준이에요. `라벨 점`은 라벨의 점·지시선이 시작하는 곳, "
+         "`흔들 축`은 흔들림 애니메이션의 회전 중심이에요. `라벨 칸 x`는 라벨 글자를 놓는 세로줄이에요.", ""]
     for s in SCENES:
         *_, lx = s.bounds()
         L += [f"## `{s.key}` {s.title}", "", f"언제: {s.when} · 라벨 칸 x = **{lx:.0f}**", "",
-              "| id | 그림 | 뜻 | 라벨 점 | 연기 점 |", "|---|---|---|---|---|"]
-        for k, ((ax, ay), (tx, ty), p) in s.anchors().items():
-            L.append(f"| `{k}` | {p.name} | {p.meaning} | {ax:.1f}, {ay:.1f} | {tx:.1f}, {ty:.1f} |")
+              "| id | 그림 | 뜻 | 라벨 점 | 흔들 축 |", "|---|---|---|---|---|"]
+        for k, parts in s.keys().items():
+            (ax, ay), (px, py) = s.anchor(k)
+            L.append(f"| `{k}` | {parts[0].name} | {parts[0].meaning} | {ax:.1f}, {ay:.1f} | {px:.1f}, {py:.1f} |")
         L.append("")
     return "\n".join(L)
 
@@ -235,29 +283,34 @@ def parts_md():
 # ---------------------------------------------------------------- icon
 
 def icon_png(path, size=512):
+    """House at rest with pillar 2 broken, rasterised as filled faces with a dark outline band."""
     s = house()
     polys = []
     for p in s.parts:
         if p.kind == "line":
             continue
-        pal = PAL["danger" if p.pid == "pillar-2" else p.pal]
-        for face, ps in p.faces:
-            polys.append((ps, pal[face]))
-    xs = [x for ps, _ in polys for x, _ in ps]
-    ys = [y for ps, _ in polys for _, y in ps]
-    sc = (size * 0.78) / max(max(xs) - min(xs), max(ys) - min(ys))
+        x, y, z, w, d, h = p.geo
+        broken = p.pid == "pillar-2"
+        if p.kind == "pyr":
+            apex = s.P(x + w / 2, y + d / 2, z + h, track=False)
+            faces = [[s.P(x, y + d, z, False), s.P(x + w, y + d, z, False), apex],
+                     [s.P(x + w, y, z, False), s.P(x + w, y + d, z, False), apex]]
+        else:
+            faces = box_faces(lambda *a: s.P(*a, track=False), x, y, z, w, d, h * (1 - SINK) if broken else h)
+        for f in faces:
+            polys.append((f, INK if broken else LINE_C))
+    xs = [x for f, _ in polys for x, _ in f]
+    ys = [y for f, _ in polys for _, y in f]
+    sc = (size * 0.74) / max(max(xs) - min(xs), max(ys) - min(ys))
     ox = size / 2 - (min(xs) + max(xs)) / 2 * sc
     oy = size / 2 - (min(ys) + max(ys)) / 2 * sc
-    bg = (0xF4, 0xF1, 0xEA)
-    px = [[bg] * size for _ in range(size)]
     hexrgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
-    for ps, col in polys:
-        q = [(x * sc + ox, y * sc + oy) for x, y in ps]
-        c = hexrgb(col)
+    px = [[hexrgb("#F6F6F7")] * size for _ in range(size)]
+
+    def fill(q, col):
         y_lo, y_hi = int(min(y for _, y in q)), int(max(y for _, y in q)) + 1
         for yy in range(max(0, y_lo), min(size, y_hi)):
-            cy = yy + 0.5
-            xs_ = []
+            cy, xs_ = yy + 0.5, []
             for i in range(len(q)):
                 (x1, y1), (x2, y2) = q[i], q[(i + 1) % len(q)]
                 if (y1 <= cy < y2) or (y2 <= cy < y1):
@@ -265,7 +318,14 @@ def icon_png(path, size=512):
             xs_.sort()
             for a, b in zip(xs_[::2], xs_[1::2]):
                 for xx in range(max(0, int(a + 0.5)), min(size, int(b + 0.5))):
-                    px[yy][xx] = c
+                    px[yy][xx] = col
+
+    for f, col in polys:
+        q = [(x * sc + ox, y * sc + oy) for x, y in f]
+        cx, cy = sum(x for x, _ in q) / len(q), sum(y for _, y in q) / len(q)
+        fill(q, hexrgb(col))
+        inner = [(cx + (x - cx) * 0.86, cy + (y - cy) * 0.86) for x, y in q]
+        fill(inner, hexrgb(PAPER))
     raw = b"".join(b"\x00" + bytes(v for p in row for v in p) for row in px)
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
     png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
@@ -288,7 +348,9 @@ def main():
     for f in sorted(os.listdir(ex)):
         if f.endswith(".json"):
             spec = json.load(open(os.path.join(ex, f), encoding="utf-8"))
-            write(os.path.join(ex, f[:-5] + ".svg"), render(by_key[spec["template"]], spec))
+            sc = by_key[spec["template"]]
+            write(os.path.join(ex, f[:-5] + ".svg"), render(sc, spec))
+            write(os.path.join(ROOT, "prototype", f[:-5] + "-animated.svg"), render(sc, spec, animate=True))
     icon_png(os.path.join(ROOT, "plugin", ".claude-plugin", "icon.png"))
     print("built")
 

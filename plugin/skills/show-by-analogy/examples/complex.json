@@ -1,2 +1,2 @@
-{"template":"building/complex","danger":["net-1"],"smoke":["svc-2"],"wip":["svc-3"],
- "tags":[{"part":"net-1","text":"(타임아웃)","ref":"user → order"},{"part":"svc-2","text":"(과부하)","ref":"order-service"},{"part":"svc-3","text":"(미완성)","ref":"TODO: 알림"}]}
+{"template":"building/complex","state":{"net-1":"broken","svc-2":"warn"},
+ "tags":[{"part":"net-1","text":"(끊김: 타임아웃)","ref":"user → order"},{"part":"svc-2","text":"(흔들림: 과부하)","ref":"order-service"}]}
