@@ -53,7 +53,7 @@ class Part:
 class Scene:
     def __init__(self, key, title, when):
         self.key, self.title, self.when = key, title, when
-        self.parts, self.pts = [], []
+        self.parts, self.pts, self.links = [], [], []
 
     def P(self, x, y, z=0.0, track=True):
         p = ((x - y) * C30 * U, (x + y) * S30 * U - z * U)
@@ -62,7 +62,7 @@ class Scene:
         return p
 
     def box(self, pid, name, meaning, x, y, z, w, d, h, group=None):
-        for q in ((x, y, z), (x + w, y + d, z + h), (x, y + d, z), (x + w, y, z + h)):
+        for q in ((x, y, z), (x + w, y + d, z + h), (x, y + d, z), (x + w, y, z + h), (x, y, z + h)):
             self.P(*q)
         self.parts.append(Part(pid, name, meaning, "box", (x, y, z, w, d, h), group))
 
@@ -70,6 +70,12 @@ class Scene:
         for q in ((x, y + d, z), (x + w, y, z), (x + w / 2, y + d / 2, z + h)):
             self.P(*q)
         self.parts.append(Part(pid, name, meaning, "pyr", (x, y, z, w, d, h)))
+
+    def panel(self, pid, name, meaning, u0, v0, u1, v1, yface):
+        """A flat plate on the near-left face (y = yface) of a solid: one brick of the zoom-in view."""
+        for q in ((u0, yface, v0), (u1, yface, v1)):
+            self.P(*q)
+        self.parts.append(Part(pid, name, meaning, "panel", (u0, v0, u1, v1, yface)))
 
     def line(self, pid, name, meaning, kind, pts3):
         for q in pts3:
@@ -98,6 +104,9 @@ class Scene:
             ps = [P(*q) for q in p.geo[1]]
             m = ps[len(ps) // 2]
             return m, m
+        if p.kind == "panel":
+            u0, v0, u1, v1, yf = p.geo
+            return P(u1, yf, (v0 + v1) / 2), P((u0 + u1) / 2, yf, (v0 + v1) / 2)
         x, y, z, w, d, h = p.geo
         if p.kind == "pyr":
             return P(x + w * 0.85, y + d * 0.6, z + h * 0.35), P(x + w / 2, y + d, z)
@@ -137,6 +146,19 @@ def draw_part(scene, p, state, ind, chunk=True):
         width = LINE_W[kind]
         out.append(f'{ind}<polyline points="{fmt(ps)}" fill="none" stroke="{stroke if hi else CREASE}" '
                    f'stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"{dash}/>')
+        return out
+    if p.kind == "panel":
+        u0, v0, u1, v1, yf = p.geo
+        sag = 0.25 if state == "broken" else 0
+        quad = [P(u0, yf, v0 - sag), P(u1, yf, v0 - sag), P(u1, yf, v1 - sag), P(u0, yf, v1 - sag)]
+        out.append(f'{ind}<g stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round" fill="{PAPER}">')
+        out.append(f'{ind}  <polygon points="{fmt(quad)}"/>')
+        if state != "ok":
+            share = 0.5 if state == "warn" else 0.95
+            pts = [P(u0 + (u1 - u0) * (0.35 + (0.15 if j % 2 else 0)), yf, v1 - sag - (v1 - v0) * share * j / 5) for j in range(6)]
+            dash = ' stroke-dasharray="3 2"' if state == "warn" else ""
+            out.append(f'{ind}  <polyline points="{fmt(pts)}" fill="none"{dash}/>')
+        out.append(f"{ind}</g>")
         return out
     x, y, z, w, d, h = p.geo
     _, (px, py) = scene.anchor(p.group or p.pid)
@@ -201,16 +223,34 @@ def render(scene, spec=None, animate=False):
             out.append("    </g>")
         out.append("  </g>")
 
+    spread = {tuple(x) for x in spec.get("spread", [])}
+    for a, b in scene.links:
+        (_, pa), (_, pb) = scene.anchor(a), scene.anchor(b)
+        pts, n = [], 8
+        for j in range(n + 1):
+            t = j / n
+            off = 0 if j in (0, n) else (5 if j % 2 else -5)
+            pts.append((pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t + off))
+        on = (a, b) in spread or (b, a) in spread
+        hide = "" if on else ' display="none"'
+        out.append(f'  <polyline id="spread-{a}-{b}" points="{fmt(pts)}" fill="none" stroke="{INK}" '
+                   f'stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 3"{hide}/>')
+
     tags, last = [], -1e9
     for t in sorted(spec.get("tags", []), key=lambda t: scene.anchor(t["part"])[0][1]):
         (ax, ay), _ = scene.anchor(t["part"])
         ly = max(ay, last + 32)
         last = ly
-        tags += [f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="2.5" fill="{INK}"/>',
+        num = t.get("n")
+        mark = ([f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="8" fill="{INK}"/>',
+                 f'    <text x="{ax:.1f}" y="{ay+4:.1f}" text-anchor="middle" font-family="{FONT}" '
+                 f'font-size="11" font-weight="600" fill="{PAPER}">{num}</text>'] if num else
+                [f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="2.5" fill="{INK}"/>'])
+        tags += [
                  f'    <polyline points="{ax:.1f},{ay:.1f} {lx-8:.1f},{ly:.1f} {lx-2:.1f},{ly:.1f}" '
-                 f'fill="none" stroke="{INK}" stroke-width="0.8"/>',
+                 f'fill="none" stroke="{INK}" stroke-width="0.8"/>'] + mark + [
                  f'    <text x="{lx:.1f}" y="{ly+4:.1f}" font-family="{FONT}" font-size="12" '
-                 f'font-weight="600" fill="{INK}">{t["text"]}</text>']
+                 f'font-weight="600" fill="{INK}">{(str(num) + " ") if num else ""}{t["text"]}</text>']
         if t.get("ref"):
             tags.append(f'    <text x="{lx:.1f}" y="{ly+18:.1f}" font-family="{MONO}" font-size="11" '
                         f'fill="#6E6E76">{t["ref"]}</text>')
@@ -230,6 +270,7 @@ def house():
     s.box("door", "출입문", "외부 API·인증", 2.3, 9.4, 0.6, 1.6, 0.25, 2.8)
     s.box("floor", "층 바닥", "공유 계층 (공통 유틸, 전역 상태)", 0, 0, 5.6, 10, 10, 0.6)
     s.pyramid("roof", "지붕", "UI·진입점", -0.5, -0.5, 6.2, 11, 11, 3.6)
+    s.links = [("pillar-1", "pillar-2"), ("pillar-2", "pillar-3"), ("pillar-1", "pillar-3"), ("door", "pillar-1")]
     return s
 
 
@@ -244,6 +285,7 @@ def complex_():
     s.box("svc-2", "2동", "서비스 2", 6.6, 4.5, 0.5, 3.4, 3.4, 5.2)
     s.box("svc-3", "3동", "서비스 3", 11.8, 8, 0.5, 3.4, 3.4, 3.6)
     s.box("door", "정문", "게이트웨이·외부 진입", 1.5, 12.3, 0.5, 2.4, 0.4, 1.8)
+    s.links = [("svc-1", "svc-2"), ("svc-2", "svc-3"), ("svc-1", "svc-3"), ("door", "svc-1")]
     return s
 
 
@@ -259,10 +301,26 @@ def mixed_use():
     s.box("floor", "층 바닥", "공유 타입·API 계약", 0.3, 0.3, 3.5, 8.9, 7.9, 0.4)
     s.box("office", "2층 사무실", "백엔드", 1, 1, 3.9, 7.5, 6.5, 3.0)
     s.box("roof", "옥상", "배포·호스팅", 0.8, 0.8, 6.9, 7.9, 6.9, 0.3)
+    s.links = [("door", "stairs"), ("shop", "office"), ("stairs", "office")]
     return s
 
 
-SCENES = [house(), complex_(), mixed_use()]
+def module():
+    """Zoom-in: one pillar drawn large, its near face laid with six bricks (files or classes)."""
+    s = Scene("detail/module", "기둥 확대", "고장 난 부위 하나를 크게: 안쪽 파일·클래스 여섯 개까지")
+    s.box("base", "받침", "이 모듈이 기대는 것 (프레임워크, DB 연결)", -1, -1, 0, 7, 5, 0.5)
+    s.box("body", "기둥 몸통", "모듈 전체", 0, 0, 0.5, 5, 3, 9)
+    k = 0
+    for row in range(3):
+        for col in range(2):
+            k += 1
+            u0, v0 = 0.35 + col * 2.35, 0.9 + (2 - row) * 2.95
+            s.panel(f"brick-{k}", f"벽돌 {k}", "파일 또는 클래스 하나 (위가 상위 계층)", u0, v0, u0 + 2.0, v0 + 2.55, 3)
+    s.links = [(f"brick-{a}", f"brick-{b}") for a in range(1, 7) for b in range(a + 1, 7)]
+    return s
+
+
+SCENES = [house(), complex_(), mixed_use(), module()]
 
 
 def parts_md():
@@ -276,6 +334,8 @@ def parts_md():
         for k, parts in s.keys().items():
             (ax, ay), (px, py) = s.anchor(k)
             L.append(f"| `{k}` | {parts[0].name} | {parts[0].meaning} | {ax:.1f}, {ay:.1f} | {px:.1f}, {py:.1f} |")
+        if s.links:
+            L += ["", "번짐 금 id: " + ", ".join(f"`spread-{a}-{b}`" for a, b in s.links)]
         L.append("")
     return "\n".join(L)
 

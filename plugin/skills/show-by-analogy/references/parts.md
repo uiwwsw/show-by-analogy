@@ -17,6 +17,8 @@
 | `floor` | 층 바닥 | 공유 계층 (공통 유틸, 전역 상태) | 95.3, 35.2 | -95.3, 41.8 |
 | `roof` | 지붕 | UI·진입점 | 52.4, 0.3 | -104.8, 34.1 |
 
+번짐 금 id: `spread-pillar-1-pillar-2`, `spread-pillar-2-pillar-3`, `spread-pillar-1-pillar-3`, `spread-door-pillar-1`
+
 ## `building/complex` 아파트 단지
 
 언제: 여러 서비스로 쪼갠 구조 (마이크로서비스) · 라벨 칸 x = **333**
@@ -30,6 +32,8 @@
 | `svc-2` | 2동 | 서비스 2 | 72.4, 110.0 | 7.6, 167.2 |
 | `svc-3` | 3동 | 서비스 3 | 104.8, 223.3 | 40.0, 262.9 |
 | `door` | 정문 | 게이트웨이·외부 진입 | -163.9, 149.6 | -190.5, 158.4 |
+
+번짐 금 id: `spread-svc-1-svc-2`, `spread-svc-2-svc-3`, `spread-svc-1-svc-3`, `spread-door-svc-1`
 
 ## `building/mixed-use` 상가주택
 
@@ -46,3 +50,22 @@
 | `floor` | 층 바닥 | 공유 타입·API 계약 | 94.3, 66.6 | -65.7, 65.5 |
 | `office` | 2층 사무실 | 백엔드 | 81.0, 21.4 | -52.4, 49.0 |
 | `roof` | 옥상 | 배포·호스팅 | 84.8, -12.7 | -56.2, -14.9 |
+
+번짐 금 id: `spread-door-stairs`, `spread-shop-office`, `spread-stairs-office`
+
+## `detail/module` 기둥 확대
+
+언제: 고장 난 부위 하나를 크게: 안쪽 파일·클래스 여섯 개까지 · 라벨 칸 x = **161**
+
+| id | 그림 | 뜻 | 라벨 점 | 흔들 축 |
+|---|---|---|---|---|
+| `base` | 받침 | 이 모듈이 기대는 것 (프레임워크, DB 연결) | 85.7, 77.0 | -28.6, 71.5 |
+| `body` | 기둥 몸통 | 모듈 전체 | 66.7, -38.5 | -9.5, 49.5 |
+| `brick-1` | 벽돌 1 | 파일 또는 클래스 하나 (위가 상위 계층) | -12.4, -118.8 | -31.4, -129.8 |
+| `brick-2` | 벽돌 2 | 파일 또는 클래스 하나 (위가 상위 계층) | 32.4, -93.0 | 13.3, -104.0 |
+| `brick-3` | 벽돌 3 | 파일 또는 클래스 하나 (위가 상위 계층) | -12.4, -53.9 | -31.4, -64.9 |
+| `brick-4` | 벽돌 4 | 파일 또는 클래스 하나 (위가 상위 계층) | 32.4, -28.0 | 13.3, -39.0 |
+| `brick-5` | 벽돌 5 | 파일 또는 클래스 하나 (위가 상위 계층) | -12.4, 11.0 | -31.4, 0.0 |
+| `brick-6` | 벽돌 6 | 파일 또는 클래스 하나 (위가 상위 계층) | 32.4, 36.9 | 13.3, 25.9 |
+
+번짐 금 id: `spread-brick-1-brick-2`, `spread-brick-1-brick-3`, `spread-brick-1-brick-4`, `spread-brick-1-brick-5`, `spread-brick-1-brick-6`, `spread-brick-2-brick-3`, `spread-brick-2-brick-4`, `spread-brick-2-brick-5`, `spread-brick-2-brick-6`, `spread-brick-3-brick-4`, `spread-brick-3-brick-5`, `spread-brick-3-brick-6`, `spread-brick-4-brick-5`, `spread-brick-4-brick-6`, `spread-brick-5-brick-6`

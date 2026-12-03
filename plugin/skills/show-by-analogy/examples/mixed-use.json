@@ -1,2 +1,1 @@
-{"template":"building/mixed-use","state":{"stairs":"broken","office":"warn"},
- "tags":[{"part":"stairs","text":"(고장: API 불일치)","ref":"/api/v2/cart"},{"part":"office","text":"(흔들림: 강결합)","ref":"server/cart.ts"}]}
+{"template": "building/mixed-use", "state": {"stairs": "broken", "office": "warn"}, "tags": [{"part": "stairs", "text": "고장: API 불일치", "ref": "/api/v2/cart", "n": 1}, {"part": "office", "text": "흔들림: 강결합", "ref": "server/cart.ts", "n": 2}]}

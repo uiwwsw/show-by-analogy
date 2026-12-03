@@ -1,2 +1,1 @@
-{"template":"building/complex","state":{"net-1":"broken","svc-2":"warn"},
- "tags":[{"part":"net-1","text":"(끊김: 타임아웃)","ref":"user → order"},{"part":"svc-2","text":"(흔들림: 과부하)","ref":"order-service"}]}
+{"template": "building/complex", "state": {"net-1": "broken", "svc-2": "warn"}, "tags": [{"part": "net-1", "text": "끊김: 타임아웃", "ref": "user → order", "n": 1}, {"part": "svc-2", "text": "흔들림: 과부하", "ref": "order-service", "n": 2}]}

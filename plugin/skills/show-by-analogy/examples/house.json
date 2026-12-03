@@ -1,2 +1,2 @@
-{"template":"building/house","state":{"pillar-1":"warn","pillar-3":"broken"},
- "tags":[{"part":"pillar-1","text":"(흔들림: 강결합)","ref":"cart.ts"},{"part":"pillar-3","text":"(고장: 순환 의존)","ref":"order.ts:42"}]}
+{"template":"building/house","state":{"pillar-1":"warn","pillar-3":"broken"},"spread":[["pillar-1","pillar-3"]],
+ "tags":[{"n":1,"part":"pillar-3","text":"고장: 순환 의존","ref":"order.ts:42"},{"n":2,"part":"pillar-1","text":"흔들림: ①에 묶임","ref":"cart.ts"}]}
