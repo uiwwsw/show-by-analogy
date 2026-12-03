@@ -2,7 +2,7 @@
 
 코드 구조나 문제를 비개발자도 한눈에 볼 수 있게 **일상 비유 그림(SVG)**과 **근거 블록**으로 보여 주는 Claude Code 스킬이에요.
 
-![예시: 순환 의존](skills/show-by-analogy/examples/house.svg)
+![예시: 순환 의존](plugin/skills/show-by-analogy/examples/house.svg)
 
 ## 설치
 
@@ -20,9 +20,8 @@
 
 ## 구조
 
-- `skills/show-by-analogy/SKILL.md`: 세계와 모양 고르는 규칙, 부위 대응표
-- `scripts/gen_templates.py`: 공통 스타일로 템플릿 생성 (템플릿은 손으로 고치지 않아요)
-- `scripts/apply.py`: 스펙 JSON을 받아 상태와 라벨을 입힌 그림 출력
+- `plugin/skills/show-by-analogy/SKILL.md`: 세계와 모양 고르는 규칙, 부위 대응표
+- `tools/build.py`: 템플릿, 부위 표, 예시, 아이콘 생성 (플러그인에는 포함되지 않아요)
 - `references/style.md`: 공통 스타일 가이드
 
 ## 라이선스

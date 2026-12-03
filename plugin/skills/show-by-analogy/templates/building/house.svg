@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="637" height="444" viewBox="-234 -200 637 444">
+  <g id="foundation" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="0.0,-13.2 190.5,96.8 0.0,206.8 -190.5,96.8" fill="#EEEAE2"/>
+    <polygon points="-190.5,110.0 0.0,220.0 0.0,206.8 -190.5,96.8" fill="#D9D3C7"/>
+    <polygon points="190.5,110.0 0.0,220.0 0.0,206.8 190.5,96.8" fill="#C4BDAF"/>
+  </g>
+  <polyline id="pipe" points="160.0,136.4 160.0,4.4 182.9,0.0" fill="none" stroke="#5B84B1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="pillar-1" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="-144.8,-22.0 -129.6,-13.2 -144.8,-4.4 -160.0,-13.2" fill="#EEEAE2"/>
+    <polygon points="-160.0,96.8 -144.8,105.6 -144.8,-4.4 -160.0,-13.2" fill="#D9D3C7"/>
+    <polygon points="-129.6,96.8 -144.8,105.6 -144.8,-4.4 -129.6,-13.2" fill="#C4BDAF"/>
+  </g>
+  <g id="pillar-2" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="-72.4,19.8 -57.2,28.6 -72.4,37.4 -87.6,28.6" fill="#EEEAE2"/>
+    <polygon points="-87.6,138.6 -72.4,147.4 -72.4,37.4 -87.6,28.6" fill="#D9D3C7"/>
+    <polygon points="-57.2,138.6 -72.4,147.4 -72.4,37.4 -57.2,28.6" fill="#C4BDAF"/>
+  </g>
+  <g id="pillar-3" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="0.0,61.6 15.2,70.4 0.0,79.2 -15.2,70.4" fill="#EEEAE2"/>
+    <polygon points="-15.2,180.4 0.0,189.2 0.0,79.2 -15.2,70.4" fill="#D9D3C7"/>
+    <polygon points="15.2,180.4 0.0,189.2 0.0,79.2 15.2,70.4" fill="#C4BDAF"/>
+  </g>
+  <g id="door" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="-135.3,53.9 -104.8,71.5 -109.6,74.3 -140.0,56.6" fill="#DCE6F0"/>
+    <polygon points="-140.0,118.2 -109.6,135.9 -109.6,74.3 -140.0,56.6" fill="#B9CCE0"/>
+    <polygon points="-104.8,133.1 -109.6,135.9 -109.6,74.3 -104.8,71.5" fill="#9DB6D0"/>
+  </g>
+  <g id="floor" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="0.0,-136.4 190.5,-26.4 0.0,83.6 -190.5,-26.4" fill="#EEEAE2"/>
+    <polygon points="-190.5,-13.2 0.0,96.8 0.0,83.6 -190.5,-26.4" fill="#D9D3C7"/>
+    <polygon points="190.5,-13.2 0.0,96.8 0.0,83.6 190.5,-26.4" fill="#C4BDAF"/>
+  </g>
+  <g id="roof" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="-209.6,-26.4 0.0,94.6 0.0,-105.6" fill="#D9D3C7"/>
+    <polygon points="209.6,-26.4 0.0,94.6 0.0,-105.6" fill="#C4BDAF"/>
+  </g>
+  <g id="fx"></g>
+  <g id="tags"></g>
+</svg>

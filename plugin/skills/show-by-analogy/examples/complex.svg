@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="771" height="550" viewBox="-272 -207 771 550">
+  <g id="foundation" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="0.0,-11.0 304.8,165.0 57.2,308.0 -247.7,132.0" fill="#EEEAE2"/>
+    <polygon points="-247.7,143.0 57.2,319.0 57.2,308.0 -247.7,132.0" fill="#D9D3C7"/>
+    <polygon points="304.8,176.0 57.2,319.0 57.2,308.0 304.8,165.0" fill="#C4BDAF"/>
+  </g>
+  <polyline id="net-1" points="-32.4,67.1 -127.7,122.1 -21.0,183.7 7.6,167.2" fill="none" stroke="#DC8178" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline id="net-2" points="72.4,167.2 139.1,205.7 104.8,225.5" fill="none" stroke="#9AA0A6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="svc-1" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="0.0,-143.0 64.8,-105.6 0.0,-68.2 -64.8,-105.6" fill="#EEEAE2"/>
+    <polygon points="-64.8,48.4 0.0,85.8 0.0,-68.2 -64.8,-105.6" fill="#D9D3C7"/>
+    <polygon points="64.8,48.4 0.0,85.8 0.0,-68.2 64.8,-105.6" fill="#C4BDAF"/>
+  </g>
+  <g id="svc-2" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="40.0,-3.3 104.8,34.1 40.0,71.5 -24.8,34.1" fill="#EEEAE2"/>
+    <polygon points="-24.8,148.5 40.0,185.9 40.0,71.5 -24.8,34.1" fill="#D9D3C7"/>
+    <polygon points="104.8,148.5 40.0,185.9 40.0,71.5 104.8,34.1" fill="#C4BDAF"/>
+  </g>
+  <g id="svc-3" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round" stroke-dasharray="5 3">
+    <polygon points="72.4,127.6 137.2,165.0 72.4,202.4 7.6,165.0" fill="#F8E7B0"/>
+    <polygon points="7.6,244.2 72.4,281.6 72.4,202.4 7.6,165.0" fill="#EFD58A"/>
+    <polygon points="137.2,244.2 72.4,281.6 72.4,202.4 137.2,165.0" fill="#E2C266"/>
+  </g>
+  <g id="door" stroke="#4A4A4A" stroke-width="1.25" stroke-linejoin="round">
+    <polygon points="-205.8,101.2 -160.0,127.6 -167.7,132.0 -213.4,105.6" fill="#DCE6F0"/>
+    <polygon points="-213.4,145.2 -167.7,171.6 -167.7,132.0 -213.4,105.6" fill="#B9CCE0"/>
+    <polygon points="-160.0,167.2 -167.7,171.6 -167.7,132.0 -160.0,127.6" fill="#9DB6D0"/>
+  </g>
+  <g id="fx">
+    <circle cx="40.0" cy="24.1" r="9" fill="#8E8E8E" fill-opacity="0.55"/>
+    <circle cx="50.0" cy="10.1" r="12" fill="#8E8E8E" fill-opacity="0.55"/>
+    <circle cx="62.0" cy="-5.9" r="8" fill="#8E8E8E" fill-opacity="0.55"/>
+  </g>
+  <g id="tags">
+    <circle cx="72.4" cy="110.0" r="3" fill="#B3261E"/>
+    <polyline points="72.4,110.0 320.8,110.0 326.8,110.0" fill="none" stroke="#B3261E" stroke-width="1"/>
+    <text x="328.8" y="114.0" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="12" font-weight="600" fill="#B3261E">(과부하)</text>
+    <text x="328.8" y="128.0" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#666666">order-service</text>
+    <circle cx="-21.0" cy="183.7" r="3" fill="#B3261E"/>
+    <polyline points="-21.0,183.7 320.8,183.7 326.8,183.7" fill="none" stroke="#B3261E" stroke-width="1"/>
+    <text x="328.8" y="187.7" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="12" font-weight="600" fill="#B3261E">(타임아웃)</text>
+    <text x="328.8" y="201.7" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#666666">user → order</text>
+    <circle cx="104.8" cy="223.3" r="3" fill="#B3261E"/>
+    <polyline points="104.8,223.3 320.8,223.3 326.8,223.3" fill="none" stroke="#B3261E" stroke-width="1"/>
+    <text x="328.8" y="227.3" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="12" font-weight="600" fill="#B3261E">(미완성)</text>
+    <text x="328.8" y="241.3" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#666666">TODO: 알림</text>
+  </g>
+</svg>
