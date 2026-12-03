@@ -70,4 +70,17 @@ description: 코드 구조나 문제를 비개발자도 한눈에 보게 일상 
 산문 위주로 쓴다. 파일:라인, 명령어, 에러 원문은 그대로 둔다.
 ```
 
+## 5. 움직이는 버전 (선택): Hairline
+
+사용자가 "움직이게", "인터랙티브", "슬라이더로" 같은 걸 원하거나 위험도를 단계로 보여 주고 싶을 때 쓴다. 지금은 **단독주택(모놀리스)에 기둥 셋** 구조만 된다.
+
+색과 글자 대신 모양으로 위험을 보여 준다. 조금 위험한 기둥은 지붕과 틈이 벌어지고, 고장 난 기둥은 내려앉고 금이 가고 조각이 떨어지며 지붕이 기운다. 마우스를 올리면 지붕이 들리고 오른쪽 위에 근거(파일:라인)가 뜬다. 슬라이더는 전체 심각도를 0부터 최대까지 조절한다.
+
+1. Hairline 스킬이 있는지 본다(`hairline-create` 폴더, 보통 `~/.claude/skills/` 아래). 없으면 사용자에게 설치를 묻는다: `npx skills add lucasmarkes/hairline`. 사용자가 원하지 않으면 3번까지의 정지 그림만 낸다.
+2. [references/hairline-fault.md](references/hairline-fault.md)의 코드 블록을 `<주제>.js`로 저장하고 `PIERS` 세 줄만 바꾼다. 다른 줄은 건드리지 않는다.
+3. `hairline-create` 폴더의 스크립트로 만들고 검사한다: `node <hairline-create>/build.mjs <주제>.js`, 그다음 `node <hairline-create>/validate.mjs hairline-<이름>.html`. 검사를 통과하지 못한 파일은 넘기지 않는다.
+4. 결과물은 `hairline-<이름>.html`이다. 브라우저에서 열어 슬라이더와 마우스 동작을 확인한다. PR이나 채팅용 정지 그림은 3번의 건물 템플릿으로 따로 만든다. 고장 상태 예시는 `examples/fault-broken.svg`에 있다.
+
+Hairline 엔진은 Lucas Markes의 MIT 라이선스 작업이다. 결과물을 공유할 때 출처를 밝힌다.
+
 스타일 값은 [references/style.md](references/style.md)에 있다.
