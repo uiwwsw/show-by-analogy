@@ -24,3 +24,7 @@
 - `scripts/gen_templates.py`: 공통 스타일로 템플릿 생성 (템플릿은 손으로 고치지 않아요)
 - `scripts/apply.py`: 스펙 JSON을 받아 상태와 라벨을 입힌 그림 출력
 - `references/style.md`: 공통 스타일 가이드
+
+## 라이선스
+
+MIT
