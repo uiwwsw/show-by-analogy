@@ -1,0 +1,2 @@
+{"template":"building/house","danger":["pillar-2"],"crack":["pillar-2"],
+ "tags":[{"part":"pillar-2","text":"(순환 의존)","ref":"order ↔ payment"}]}

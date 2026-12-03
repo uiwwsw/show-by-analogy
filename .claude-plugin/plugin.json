@@ -1,0 +1,6 @@
+{
+  "name": "show-by-analogy",
+  "version": "0.1.0",
+  "description": "코드 구조·문제를 일상 비유 SVG 그림 + 근거 블록으로 보여 주는 스킬",
+  "author": { "name": "uiwwsw" }
+}
