@@ -173,5 +173,95 @@ class TestRender(unittest.TestCase):
         self.assertIn("| `pillar-1` | B |", md)
         self.assertIn("| `pillar-2` | A |", md)
 
+    def test_rect_background(self):
+        scene = r.BY_KEY["building/house"]
+        for spec in [None, {"template": "building/house"}]:
+            for inline in [False, True]:
+                svg = r.render(scene, spec, inline=inline)
+                root = ET.fromstring(svg)
+                rect = root.find("{http://www.w3.org/2000/svg}rect")
+                self.assertIsNotNone(rect)
+                self.assertEqual(rect.attrib["fill"], "#FFFFFF")
+                self.assertEqual(rect.attrib["rx"], "6")
+
+                vb = [float(x) for x in root.attrib["viewBox"].split()]
+                self.assertEqual(float(rect.attrib["x"]), vb[0])
+                self.assertEqual(float(rect.attrib["y"]), vb[1])
+                self.assertEqual(float(rect.attrib["width"]), vb[2])
+                self.assertEqual(float(rect.attrib["height"]), vb[3])
+
+    def test_name_captions_and_tag_prefixes(self):
+        scene = r.BY_KEY["building/house"]
+
+        # 1. Caption for untagged part with name
+        spec = {
+            "template": "building/house",
+            "map": {"pillar-1": {"name": "회원"}}
+        }
+        svg = r.render(scene, spec)
+        self.assertIn(">회원</text>", svg)
+        self.assertIn('font-size="11"', svg)
+
+        # 2. Name prefix for tagged part
+        spec = {
+            "template": "building/house",
+            "map": {"pillar-1": {"name": "회원"}},
+            "tags": [{"part": "pillar-1", "text": "상태 확인"}]
+        }
+        svg = r.render(scene, spec)
+        self.assertIn(">회원 · 상태 확인</text>", svg)
+        self.assertIn('font-size="12"', svg)
+
+    def test_eight_captions_layout(self):
+        scene = r.BY_KEY["building/house"]
+        parts = ["foundation", "pipe", "pillar-1", "pillar-2", "pillar-3", "door", "floor", "roof"]
+        spec = {
+            "template": "building/house",
+            "map": {p: {"name": f"Name {p}"} for p in parts}
+        }
+        svg = r.render(scene, spec)
+        root = ET.fromstring(svg)
+        vb = [float(x) for x in root.attrib["viewBox"].split()]
+        y0, h = vb[1], vb[3]
+
+        namespace = {'svg': 'http://www.w3.org/2000/svg'}
+        texts = root.findall(".//svg:text", namespace)
+
+        # All 8 names present
+        self.assertEqual(len(texts), 8)
+
+        ys = []
+        for t in texts:
+            y = float(t.attrib["y"])
+            # Inside viewBox
+            self.assertGreaterEqual(y, y0)
+            self.assertLessEqual(y, y0 + h)
+            ys.append(y)
+
+        # No two captions share the same y
+        self.assertEqual(len(set(ys)), 8)
+
+    def test_name_validation(self):
+        scene = r.BY_KEY["building/house"]
+        with self.assertRaises(SystemExit) as cm:
+            r.render(scene, {"template": "building/house", "map": {"pillar-1": {"name": 123}}})
+        self.assertIn('map entry "pillar-1" "name" not a string', str(cm.exception))
+
+    def test_map_md_names(self):
+        spec = {
+            "template": "building/house",
+            "state": {"pillar-1": "broken"},
+            "map": {
+                "pillar-1": {"name": "주문", "target": "src/order"},
+                "pillar-2": {"name": "회원", "target": "src/user"}
+            }
+        }
+        md = r.map_md(spec, "test.svg")
+
+        # Problem part
+        self.assertIn("`pillar-1` 기둥 1 (주문)", md)
+        # Healthy part
+        self.assertIn("`pillar-2` 기둥 2 (회원) = src/user", md)
+
 if __name__ == "__main__":
     unittest.main()

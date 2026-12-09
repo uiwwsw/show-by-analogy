@@ -42,13 +42,14 @@ description: 코드 구조나 문제를 비개발자도 한눈에 보게 일상 
  "tags":   [{"n": 1, "part": "pillar-3", "text": "고장: 순환 의존", "ref": "order.ts:42"},
             {"n": 2, "part": "pillar-1", "text": "흔들림: ①에 묶임", "ref": "cart.ts"}],
  "map": {
-   "pillar-3": {"target": "`src/order/` (`order.ts`, `payment.ts`)", "cause": "주문↔결제 순환 의존 (`order.ts:42`)",
+   "pillar-3": {"name": "주문", "target": "`src/order/` (`order.ts`, `payment.ts`)", "cause": "주문↔결제 순환 의존 (`order.ts:42`)",
                 "todo": "결제 호출을 이벤트로 분리",
                 "options": [
                   {"say": "엉킨 철근 끊고 우편함 두기", "do": "`payment.charge()` 직접 호출을 `OrderPlaced` 이벤트로", "files": "order.ts, payment.ts, events.ts"},
                   {"say": "두 기둥 사이에 받침대 끼우기", "do": "`PaymentPort` 인터페이스로 뒤집고 주입", "files": "order.ts, payment.ts, ports.ts"}]},
-   "pillar-1": {"target": "`src/cart/`", "cause": "1번에 묶임", "todo": "1번을 고치면 같이 풀림"},
-   "pillar-2": {"target": "`src/user/`"}, "roof": {"target": "`src/pages/`"}, "foundation": {"target": "Next.js + Postgres"}}}
+   "pillar-1": {"name": "장바구니", "target": "`src/cart/`", "cause": "1번에 묶임", "todo": "1번을 고치면 같이 풀림"},
+   "pillar-2": {"name": "회원", "target": "`src/user/`"}, "roof": {"name": "화면", "target": "`src/pages/`"},
+   "foundation": {"target": "Next.js + Postgres"}}}
 ```
 
 ```bash
@@ -60,7 +61,7 @@ python3 <이 스킬 폴더>/scripts/render.py docs/analogy/order.json --inline
 - **state**: `ok` 정상(생략), `warn` 흔들림(아직 돌지만 위험: 강결합, 테스트 없음, 과부하, 곧 만료될 의존성), `broken` 고장(지금 깨짐: 빌드·테스트 실패, 순환 의존, 런타임 에러). 문제 있는 부위만 적는다. 진한 선이 많아지면 아무것도 강조되지 않는다.
 - **spread**: 한 부위의 문제가 다른 부위로 번질 때(의존, 강결합, 연쇄 장애)만. 쓸 수 있는 쌍은 parts.md에 있다.
 - **tags**: 문제 부위마다 하나. `n`은 고칠 순서(1이 먼저), `text`는 `상태: 원인` 꼴로 12자 안팎, `ref`는 근거(파일:라인 등).
-- **map**: 부위 → 실제 코드. 정상 부위도 적는다(사용자가 멀쩡한 기둥을 가리킬 수 있다). 문제 부위에는 `options`(7장)를 2~4개 넣는다.
+- **map**: 부위 → 실제 코드. 정상 부위도 적는다(사용자가 멀쩡한 기둥을 가리킬 수 있다). `name`은 그림에 붙는 이름표다. 그 부위가 맡은 일을 사용자가 쓰는 말로 2~6자("주문", "회원", "결제 화면")로 적고, 경로나 파일 이름은 `target`에 둔다. 이름표는 멀쩡한 부위에는 옅게, 문제 부위에는 라벨 앞에 붙는다. 문제 부위에는 `options`(7장)를 2~4개 넣는다.
 
 `docs/analogy/*.json`이 원본이다. `.svg`와 `.md`는 언제든 다시 만들 수 있으니 직접 고치지 않는다.
 
