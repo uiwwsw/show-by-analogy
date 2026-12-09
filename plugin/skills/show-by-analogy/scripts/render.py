@@ -225,6 +225,8 @@ def check_spec(spec, scene):
     for k, v in m.items():
         if not isinstance(v, dict):
             raise SystemExit(f'map entry "{k}" not an object')
+        if "name" in v and not isinstance(v["name"], str):
+            raise SystemExit(f'map entry "{k}" "name" not a string')
         if "options" in v:
             if not isinstance(v["options"], list) or any(not isinstance(o, dict) for o in v["options"]):
                 raise SystemExit(f'map entry "{k}" "options" not a list of objects')
@@ -243,32 +245,63 @@ def render(scene, spec=None, animate=False, inline=False):
     state = spec.get("state", {})
     keys = scene.keys()
 
-    # Layout tags to find column width and total height
+    # Layout labels (tags and captions) to find column width and total height
     x0, y0, w, h, lx = scene.bounds()
     label_col = LABEL_COL
-    tags_layout, last = [], -1e9
-    for t in sorted(spec.get("tags", []), key=lambda t: scene.anchor(t["part"])[0][1]):
-        (ax, ay), _ = scene.anchor(t["part"])
-        ly = max(ay, last + 32)
-        last = ly
-        num, text, ref = t.get("n"), t["text"], t.get("ref")
-        label = (f"{num} " if num else "") + text
-        needed = text_w(label, 12) + 12
-        if ref:
-            needed = max(needed, text_w(ref, 11, mono=True) + 12)
-        label_col = max(label_col, needed)
-        tags_layout.append((t, ax, ay, ly, num, text, ref))
+    m = spec.get("map", {})
+    tags = spec.get("tags", [])
+    tagged_parts = {t["part"] for t in tags}
+
+    items = []
+    # 1. Collect tag items
+    for t in tags:
+        name = m.get(t["part"], {}).get("name", "")
+        text = f"{name} · {t['text']}" if name else t["text"]
+        items.append({"type": "tag", "part": t["part"], "n": t.get("n"), "text": text, "ref": t.get("ref")})
+
+    # 2. Collect caption items (parts with name and NO tag)
+    for pid in keys:
+        name = m.get(pid, {}).get("name", "")
+        if name and pid not in tagged_parts:
+            items.append({"type": "caption", "part": pid, "name": name})
+
+    # 3. Sort by anchor y (stable)
+    items.sort(key=lambda item: scene.anchor(item["part"])[0][1])
+
+    # 4. Layout
+    layout, last_ly, last_gap = [], -1e9, 0
+    for item in items:
+        (ax, ay), _ = scene.anchor(item["part"])
+        ly = max(ay, last_ly + last_gap)
+
+        if item["type"] == "tag":
+            label = (f"{item['n']} " if item['n'] else "") + item['text']
+            needed = text_w(label, 12) + 12
+            if item.get('ref'):
+                needed = max(needed, text_w(item['ref'], 11, mono=True) + 12)
+            label_col = max(label_col, needed)
+            layout.append((item, ax, ay, ly))
+            last_ly, last_gap = ly, 32
+        else:
+            needed = text_w(item['name'], 11) + 12
+            label_col = max(label_col, needed)
+            layout.append((item, ax, ay, ly))
+            last_ly, last_gap = ly, 20
 
     w += (label_col - LABEL_COL)
-    if tags_layout:
-        last_t, _, _, last_ly, _, _, last_ref = tags_layout[-1]
-        bottom = (last_ly + 18 if last_ref else last_ly + 4) + 10
+    if layout:
+        last_item, _, _, last_ly = layout[-1]
+        if last_item["type"] == "tag":
+            bottom = (last_ly + 18 if last_item.get("ref") else last_ly + 4) + 10
+        else:
+            bottom = last_ly + 4 + 10
         if bottom > y0 + h:
             h = bottom - y0
 
     size = 'width="100%"' if inline else f'width="{w:.0f}" height="{h:.0f}"'
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" {size} '
-           f'viewBox="{x0:.0f} {y0:.0f} {w:.0f} {h:.0f}">']
+           f'viewBox="{x0:.0f} {y0:.0f} {w:.0f} {h:.0f}">',
+           f'  <rect x="{x0:.0f}" y="{y0:.0f}" width="{w:.0f}" height="{h:.0f}" rx="6" fill="{PAPER}"/>']
     for key, parts in keys.items():
         cur = state.get(key, "ok")
         out.append(f'  <g id="{key}">')
@@ -305,21 +338,30 @@ def render(scene, spec=None, animate=False, inline=False):
         out.append(f'  <polyline id="spread-{a}-{b}" points="{fmt(pts)}" fill="none" stroke="{INK}" '
                    f'stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 3"{hide}/>')
 
-    tags_svg = []
-    for t, ax, ay, ly, num, text, ref in tags_layout:
-        mark = ([f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="8" fill="{INK}"/>',
-                 f'    <text x="{ax:.1f}" y="{ay+4:.1f}" text-anchor="middle" font-family="{FONT}" '
-                 f'font-size="11" font-weight="600" fill="{PAPER}">{num}</text>'] if num else
-                [f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="2.5" fill="{INK}"/>'])
-        tags_svg += [
-                 f'    <polyline points="{ax:.1f},{ay:.1f} {lx-8:.1f},{ly:.1f} {lx-2:.1f},{ly:.1f}" '
-                 f'fill="none" stroke="{INK}" stroke-width="0.8"/>'] + mark + [
-                 f'    <text x="{lx:.1f}" y="{ly+4:.1f}" font-family="{FONT}" font-size="12" '
-                 f'font-weight="600" fill="{INK}">{(str(num) + " ") if num else ""}{escape(text)}</text>']
-        if ref:
-            tags_svg.append(f'    <text x="{lx:.1f}" y="{ly+18:.1f}" font-family="{MONO}" font-size="11" '
-                            f'fill="#6E6E76">{escape(ref)}</text>')
-    out.append('  <g id="tags">' + ("\n" + "\n".join(tags_svg) + "\n  " if tags_svg else "") + "</g>")
+    labels_svg = []
+    for item, ax, ay, ly in layout:
+        if item["type"] == "tag":
+            num, text, ref = item["n"], item["text"], item["ref"]
+            mark = ([f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="8" fill="{INK}"/>',
+                     f'    <text x="{ax:.1f}" y="{ay+4:.1f}" text-anchor="middle" font-family="{FONT}" '
+                     f'font-size="11" font-weight="600" fill="{PAPER}">{num}</text>'] if num else
+                    [f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="2.5" fill="{INK}"/>'])
+            labels_svg += [
+                     f'    <polyline points="{ax:.1f},{ay:.1f} {lx-8:.1f},{ly:.1f} {lx-2:.1f},{ly:.1f}" '
+                     f'fill="none" stroke="{INK}" stroke-width="0.8"/>'] + mark + [
+                     f'    <text x="{lx:.1f}" y="{ly+4:.1f}" font-family="{FONT}" font-size="12" '
+                     f'font-weight="600" fill="{INK}">{(str(num) + " ") if num else ""}{escape(text)}</text>']
+            if ref:
+                labels_svg.append(f'    <text x="{lx:.1f}" y="{ly+18:.1f}" font-family="{MONO}" font-size="11" '
+                                f'fill="#6E6E76">{escape(ref)}</text>')
+        else:
+            name = item["name"]
+            labels_svg += [
+                f'    <polyline points="{ax:.1f},{ay:.1f} {lx-8:.1f},{ly:.1f} {lx-2:.1f},{ly:.1f}" fill="none" stroke="{LINE_C}" stroke-width="0.6"/>',
+                f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="1.8" fill="{LINE_C}"/>',
+                f'    <text x="{lx:.1f}" y="{ly+4:.1f}" font-family="{FONT}" font-size="11" fill="#6E6E76">{escape(name)}</text>'
+            ]
+    out.append('  <g id="tags">' + ("\n" + "\n".join(labels_svg) + "\n  " if labels_svg else "") + "</g>")
     out.append("</svg>\n")
     return "\n".join(out)
 
@@ -411,7 +453,9 @@ def map_md(spec, svg_name):
                   key=lambda k: (num.get(k) is None, num.get(k) or 0, k))
     for k in rows:
         e = m.get(k, {})
-        L.append(f"| {num.get(k) or ''} | `{k}` {names[k]} | {STATE_KO[state.get(k, 'ok')]} | {cell(e.get('target', ''))} "
+        name = e.get("name", "")
+        n_str = f" ({cell(name)})" if name else ""
+        L.append(f"| {num.get(k) or ''} | `{k}` {names[k]}{n_str} | {STATE_KO[state.get(k, 'ok')]} | {cell(e.get('target', ''))} "
                  f"| {cell(e.get('cause', ''))} | {cell(e.get('todo', ''))} |")
     L += ["", f"그림: [{svg_name}]({svg_name})"]
     if spec.get("spread"):
@@ -425,7 +469,11 @@ def map_md(spec, svg_name):
             for i, o in enumerate(opts):
                 L.append(f"| {num.get(k) or ''} | `{k}` | {chr(65 + i)} | {cell(o.get('say', ''))} | {cell(o.get('do', ''))} | {cell(o.get('files', ''))} |")
 
-    ok = [f"`{k}` {names[k]} = {cell(m[k].get('target', ''))}" for k in names if k in m and k not in rows]
+    def ok_label(k):
+        name = m[k].get("name", "")
+        return f"`{k}` {names[k]}" + (f" ({cell(name)})" if name else "") + f" = {cell(m[k].get('target', ''))}"
+
+    ok = [ok_label(k) for k in names if k in m and k not in rows]
     if ok:
         L += ["", "정상 부위: " + ", ".join(ok)]
     return "\n".join(L) + "\n"

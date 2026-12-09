@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="645" height="419" viewBox="-238 -184 645 419">
+<svg xmlns="http://www.w3.org/2000/svg" width="670" height="419" viewBox="-238 -184 670 419">
+  <rect x="-238" y="-184" width="670" height="419" rx="6" fill="#FFFFFF"/>
   <g id="foundation">
     <g id="foundation-ok">
       <g stroke="#A4A4AC" stroke-width="1.0" stroke-linejoin="round" fill="#FFFFFF">
@@ -204,15 +205,21 @@
   <polyline id="spread-pillar-1-pillar-3" points="-152.4,101.2 -134.3,116.7 -116.2,117.1 -98.1,137.6 -80.0,138.0 -61.9,158.5 -43.8,158.9 -25.7,179.4 -7.6,184.8" fill="none" stroke="#232327" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 3"/>
   <polyline id="spread-door-pillar-1" points="-124.8,127.0 -128.2,128.8 -131.7,115.6 -135.2,122.4 -138.6,109.1 -142.1,115.9 -145.5,102.7 -149.0,109.4 -152.4,101.2" fill="none" stroke="#232327" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 3" display="none"/>
   <g id="tags">
+    <polyline points="52.4,0.3 229.6,0.3 235.6,0.3" fill="none" stroke="#A4A4AC" stroke-width="0.6"/>
+    <circle cx="52.4" cy="0.3" r="1.8" fill="#A4A4AC"/>
+    <text x="237.6" y="4.3" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="11" fill="#6E6E76">화면</text>
     <polyline points="-137.2,46.2 229.6,46.2 235.6,46.2" fill="none" stroke="#232327" stroke-width="0.8"/>
     <circle cx="-137.2" cy="46.2" r="8" fill="#232327"/>
     <text x="-137.2" y="50.2" text-anchor="middle" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">2</text>
-    <text x="237.6" y="50.2" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="12" font-weight="600" fill="#232327">2 흔들림: ①에 묶임</text>
+    <text x="237.6" y="50.2" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="12" font-weight="600" fill="#232327">2 장바구니 · 흔들림: ①에 묶임</text>
     <text x="237.6" y="64.2" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#6E6E76">cart.ts</text>
+    <polyline points="-64.8,88.0 229.6,88.0 235.6,88.0" fill="none" stroke="#A4A4AC" stroke-width="0.6"/>
+    <circle cx="-64.8" cy="88.0" r="1.8" fill="#A4A4AC"/>
+    <text x="237.6" y="92.0" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="11" fill="#6E6E76">회원</text>
     <polyline points="7.6,129.8 229.6,129.8 235.6,129.8" fill="none" stroke="#232327" stroke-width="0.8"/>
     <circle cx="7.6" cy="129.8" r="8" fill="#232327"/>
     <text x="7.6" y="133.8" text-anchor="middle" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">1</text>
-    <text x="237.6" y="133.8" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="12" font-weight="600" fill="#232327">1 고장: 순환 의존</text>
+    <text x="237.6" y="133.8" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="12" font-weight="600" fill="#232327">1 주문 · 고장: 순환 의존</text>
     <text x="237.6" y="147.8" font-family="ui-monospace, Consolas, monospace" font-size="11" fill="#6E6E76">order.ts:42</text>
   </g>
 </svg>
