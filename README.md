@@ -32,6 +32,7 @@
 - `plugin/skills/show-by-analogy/scripts/render.py`: 스펙(JSON) → 그림(SVG) + 대응표(MD). 표준 라이브러리만 써요
 - `tools/build.py`: 템플릿, 부위 표, 예시, 아이콘 생성 (플러그인에는 포함되지 않아요)
 - `references/style.md`: 공통 스타일 가이드
+- `tests/`: 렌더러 테스트. `python3 -B -m unittest discover -s tests`
 
 ## 라이선스
 

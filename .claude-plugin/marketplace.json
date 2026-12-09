@@ -1,6 +1,7 @@
 {
   "name": "show-by-analogy",
   "owner": { "name": "uiwwsw" },
+  "metadata": { "description": "코드 구조와 문제를 일상 비유 그림으로 보여 주는 Claude Code 스킬" },
   "plugins": [
     { "name": "show-by-analogy", "source": "./plugin", "description": "코드 구조·문제를 일상 비유 그림으로 보여 주고, 비유의 말로 시키면 코드로 고쳐 주는 스킬" }
   ]

@@ -1,0 +1,5 @@
+{
+  "description": "코드 구조·문제를 일상 비유 SVG 그림으로 보여 주는 Claude Code 스킬",
+  "homepage": "",
+  "topics": ["analogy", "claude-code", "claude-code-plugin", "claude-skill", "isometric", "svg", "visualization"]
+}
