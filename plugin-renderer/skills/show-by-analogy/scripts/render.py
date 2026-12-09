@@ -447,7 +447,7 @@ def map_md(spec, svg_name):
     num = {t["part"]: t.get("n") for t in spec.get("tags", [])}
     names = {k: v[0].name for k, v in sc.keys().items()}
     head = " · ".join(x for x in (spec.get("topic"), spec.get("date"), spec["template"]) if x)
-    L = [f"# {head}", "", "<!-- 자동 생성: scripts/render.py. 고칠 때는 같은 이름의 .json을 고치고 다시 만든다. -->", "",
+    L = [f"# {head}", "", "<!-- 같은 이름의 .json이 원본이다. 고칠 때는 .json을 고치고 이 파일을 다시 만든다. -->", "",
          "| 번호 | 부위 | 상태 | 실제 대상 | 원인 | 먼저 할 일 |", "|---|---|---|---|---|---|"]
     rows = sorted((k for k in names if state.get(k, "ok") != "ok" or k in num),
                   key=lambda k: (num.get(k) is None, num.get(k) or 0, k))

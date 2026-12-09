@@ -1,0 +1,15 @@
+{
+  "name": "show-by-analogy",
+  "displayName": "Show by Analogy",
+  "version": "0.11.0",
+  "description": "코드 구조·문제를 일상 비유 그림으로 보여 주고, 비유의 말로 시키면 코드로 고쳐 주는 스킬",
+  "author": { "name": "uiwwsw" },
+  "license": "MIT",
+  "keywords": ["visualization", "analogy", "svg", "diagram", "non-developer", "explain", "architecture", "isometric"],
+  "repository": "https://github.com/uiwwsw/show-by-analogy",
+  "homepage": "https://github.com/uiwwsw/show-by-analogy",
+  "documentationUrl": "https://github.com/uiwwsw/show-by-analogy#readme",
+  "supportUrl": "https://github.com/uiwwsw/show-by-analogy/issues",
+  "privacyPolicyUrl": "https://github.com/uiwwsw/show-by-analogy/blob/main/PRIVACY.md",
+  "icon": ".claude-plugin/icon.png"
+}

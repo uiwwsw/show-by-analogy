@@ -1,0 +1,2 @@
+{"template":"detail/module","state":{"brick-1":"broken","brick-4":"broken","brick-3":"warn"},"spread":[["brick-1","brick-4"]],
+ "tags":[{"n":1,"part":"brick-1","text":"OrderService","ref":"order.ts:42"},{"n":2,"part":"brick-4","text":"PaymentClient","ref":"payment.ts:17"},{"n":3,"part":"brick-3","text":"테스트 없음","ref":"refund.ts"}]}

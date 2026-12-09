@@ -7,9 +7,15 @@ import glob
 
 # Add scripts dir to path
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "plugin/skills/show-by-analogy/scripts"))
+sys.path.insert(0, os.path.join(ROOT, "plugin-renderer/skills/show-by-analogy/scripts"))
 
 import render as r
+
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build as b
+
+LITE = os.path.join(ROOT, "plugin")
+LITE_SKILL = os.path.join(LITE, "skills", "show-by-analogy")
 
 class TestRender(unittest.TestCase):
     def test_scenes_render_no_spec(self):
@@ -18,7 +24,7 @@ class TestRender(unittest.TestCase):
             ET.fromstring(svg)
 
     def test_examples_render(self):
-        examples = glob.glob(os.path.join(ROOT, "plugin/skills/show-by-analogy/examples/*.json"))
+        examples = glob.glob(os.path.join(ROOT, "plugin-renderer/skills/show-by-analogy/examples/*.json"))
         for f in examples:
             with open(f, encoding="utf-8") as jf:
                 spec = json.load(jf)
@@ -34,7 +40,7 @@ class TestRender(unittest.TestCase):
             self.assertNotIn('display="none"', svg_inline)
 
     def test_committed_files_match(self):
-        examples = glob.glob(os.path.join(ROOT, "plugin/skills/show-by-analogy/examples/*.json"))
+        examples = glob.glob(os.path.join(ROOT, "plugin-renderer/skills/show-by-analogy/examples/*.json"))
         for f in examples:
             with open(f, encoding="utf-8") as jf:
                 spec = json.load(jf)
@@ -52,7 +58,7 @@ class TestRender(unittest.TestCase):
 
     def test_templates_match(self):
         for scene in r.SCENES:
-            svg_path = os.path.join(ROOT, f"plugin/skills/show-by-analogy/templates/{scene.key}.svg")
+            svg_path = os.path.join(ROOT, f"plugin-renderer/skills/show-by-analogy/templates/{scene.key}.svg")
             with open(svg_path, encoding="utf-8") as f:
                 self.assertEqual(f.read(), r.render(scene))
 
@@ -262,6 +268,125 @@ class TestRender(unittest.TestCase):
         self.assertIn("`pillar-1` 기둥 1 (주문)", md)
         # Healthy part
         self.assertIn("`pillar-2` 기둥 2 (회원) = src/user", md)
+
+
+
+class TestDirectoryEdition(unittest.TestCase):
+    """plugin/ is the script-free edition that tools/build.py derives from plugin-renderer/."""
+
+    def disk(self):
+        out = {}
+        for d, _, fs in os.walk(LITE):
+            for f in fs:
+                full = os.path.join(d, f)
+                with open(full, "rb") as fh:
+                    out[os.path.relpath(full, LITE).replace(os.sep, "/")] = fh.read()
+        return out
+
+    def read(self, rel):
+        with open(os.path.join(LITE_SKILL, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def test_lite_up_to_date(self):
+        want, have = b.lite_files(), self.disk()
+        self.assertEqual(sorted(want), sorted(have))
+        for rel in want:
+            self.assertEqual(want[rel], have[rel], rel + " is stale: run python3 tools/build.py")
+
+    def test_lite_has_no_scripts(self):
+        for rel, data in self.disk().items():
+            self.assertIn(os.path.splitext(rel)[1].lower(), b.ALLOWED, rel)
+            self.assertFalse(rel.endswith(".py"), rel)
+            if rel.endswith(".md"):
+                text = data.decode("utf-8")
+                for word in ("render.py", "scripts/", "<!-- edition", "<!-- /edition"):
+                    self.assertNotIn(word, text, rel)
+
+    def test_to_lite(self):
+        self.assertEqual(b.to_lite("a\n<!-- edition:x -->\nold\n<!-- /edition -->\nb\n", {"x": "new"}, "t.md"), "a\nnew\nb\n")
+        self.assertEqual(b.to_lite("p <!-- edition:x -->old<!-- /edition --> q", {"x": "new"}, "t.md"), "p new q")
+        self.assertEqual(b.to_lite("<!-- edition:x -->o<!-- /edition -->", {"x": "a\\|b"}, "t.md"), "a\\|b")
+        with self.assertRaises(SystemExit):
+            b.to_lite("<!-- edition:y -->old<!-- /edition -->", {"x": "new"}, "t.md")
+        with self.assertRaises(SystemExit):
+            b.to_lite("run render.py", {}, "t.md")
+
+    def test_read_blocks(self):
+        blocks = b.read_blocks("<!-- block:a -->\n\none\ntwo\n\n<!-- block:b-2 -->\nthree\n")
+        self.assertEqual(blocks, {"a": "one\ntwo", "b-2": "three"})
+
+    # The two tests below follow section 3 of the directory edition's SKILL.md literally, reading the
+    # numbers from its parts.md and the markup from its own code blocks, and compare with the renderer.
+
+    def coords(self, template):
+        """Label points and label column x of one template, read from the directory edition's parts.md."""
+        import re
+        section = self.read("references/parts.md").split(f"## `{template}`")[1].split("\n## ")[0]
+        lx = float(re.search(r"라벨 칸 x: `([-\d.]+)`", section).group(1))
+        points = {m.group(1): (float(m.group(2)), float(m.group(3)))
+                  for m in re.finditer(r"^\| `([\w-]+)` \|.*\| `([-\d.]+), ([-\d.]+)` \|$", section, re.M)}
+        return lx, points
+
+    def test_switching_states_by_hand_matches_renderer(self):
+        examples = glob.glob(os.path.join(LITE_SKILL, "examples", "*.json"))
+        self.assertTrue(examples)
+        for f in examples:
+            with open(f, encoding="utf-8") as jf:
+                spec = json.load(jf)
+            scene = r.BY_KEY[spec["template"]]
+            svg = self.read(f"templates/{spec['template']}.svg")
+            for part, st in spec.get("state", {}).items():                      # step 2
+                self.assertIn(f'<g id="{part}-ok">', svg)
+                self.assertIn(f'<g id="{part}-{st}" display="none">', svg)
+                svg = svg.replace(f'<g id="{part}-ok">', f'<g id="{part}-ok" display="none">')
+                svg = svg.replace(f'<g id="{part}-{st}" display="none">', f'<g id="{part}-{st}">')
+            for a, c in spec.get("spread", []):                                 # step 3
+                pid = f"spread-{a}-{c}" if f'id="spread-{a}-{c}"' in svg else f"spread-{c}-{a}"
+                line = next(x for x in svg.split("\n") if f'id="{pid}"' in x)
+                self.assertTrue(line.endswith(' display="none"/>'), line)
+                svg = svg.replace(line, line[:-len(' display="none"/>')] + "/>")
+            plain = {"template": spec["template"], "state": spec.get("state", {}), "spread": spec.get("spread", [])}
+            self.assertEqual(svg, r.render(scene, plain), os.path.basename(f))
+
+    def test_label_snippets_match_renderer(self):
+        import re
+        with open(os.path.join(LITE_SKILL, "examples", "house.json"), encoding="utf-8") as jf:
+            spec = json.load(jf)
+        tag_snip, name_snip = [[x.strip() for x in block.strip().split("\n")]
+                               for block in re.findall(r"```svg\n(.*?)```", self.read("SKILL.md"), re.S)]
+        self.assertEqual((len(tag_snip), len(name_snip)), (5, 3))
+        lx, points = self.coords(spec["template"])
+        tagged = {t["part"]: t for t in spec["tags"]}
+        names = {k: v["name"] for k, v in spec["map"].items() if v.get("name")}
+        items = [("tag", t["part"]) for t in spec["tags"]] + [("name", k) for k in names if k not in tagged]
+        items.sort(key=lambda it: points[it[1]][1])
+        self.assertTrue(any(kind == "name" for kind, _ in items))
+
+        def fill(line, ax, ay, ly, words):
+            for token, value in (("LX-8", lx - 8), ("LX-2", lx - 2), ("AY+4", ay + 4), ("LY+18", ly + 18), ("LY+4", ly + 4),
+                                 ("AX", ax), ("AY", ay), ("LX", lx), ("LY", ly)):
+                line = line.replace(token, f"{value:.1f}")
+            for token, value in words:
+                line = line.replace(f">{token}<", f">{value}<")
+            return line
+
+        got, ly, gap = [], None, 0
+        for kind, part in items:
+            ax, ay = points[part]
+            ly = ay if ly is None else max(ay, ly + gap)
+            if kind == "tag":
+                t = tagged[part]
+                label = f"{t['n']} " + (f"{names[part]} · " if part in names else "") + t["text"]
+                words = (("N 이름 · 상태: 원인", label), ("N", t["n"]), ("근거", t.get("ref", "")))
+                got += [fill(x, ax, ay, ly, words) for x in (tag_snip if t.get("ref") else tag_snip[:-1])]
+                gap = 32
+            else:
+                got += [fill(x, ax, ay, ly, (("이름", names[part]),)) for x in name_snip]
+                gap = 20
+        drawn = r.render(r.BY_KEY[spec["template"]], spec)
+        want = [x.strip() for x in re.search(r'<g id="tags">\n(.*?)\n  </g>', drawn, re.S).group(1).split("\n")]
+        self.assertEqual(got, want)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 # 공통 스타일 가이드
 
-모든 세계가 이 값을 공유한다. 값은 `scripts/render.py` 맨 위에 한 번만 정의되어 있다. 선 그림 스타일은 [Hairline](https://github.com/lucasmarkes/hairline)(MIT, Lucas Markes)에서 영향을 받았다.
+모든 세계가 이 값을 공유한다. 값은 아래 표와 같다. 선 그림 스타일은 [Hairline](https://github.com/lucasmarkes/hairline)(MIT, Lucas Markes)에서 영향을 받았다.
 
 ## 형태
 
