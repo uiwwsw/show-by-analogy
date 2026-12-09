@@ -1,2 +1,24 @@
 show-by-analogy.zip
 __pycache__/
+
+# Shared private-file exclusions
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.local-notes/
+.private/
+.secrets/
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.cer

@@ -21,6 +21,7 @@ import json
 import math
 import os
 import sys
+import unicodedata
 from xml.sax.saxutils import escape
 
 U = 22
@@ -185,20 +186,86 @@ def draw_part(scene, p, state, ind, chunk=True):
     return out
 
 
-def render(scene, spec=None, animate=False, inline=False):
-    """inline=True: keep only what is visible, width 100%, wobble on (for drawing in the chat)."""
-    spec = spec or {}
-    animate = animate or inline
+def text_w(s, size, mono=False):
+    if mono:
+        return len(s) * size * 0.62
+    return sum(size if unicodedata.east_asian_width(c) in "WF" else size * 0.58 for c in s)
+
+
+def check_spec(spec, scene):
+    if not isinstance(spec, dict):
+        raise SystemExit("spec is not a JSON object")
+    keys = scene.keys()
+
     state = spec.get("state", {})
+    if not isinstance(state, dict):
+        raise SystemExit('"state" not an object')
     wrong = {k: v for k, v in state.items() if v not in STATES}
     if wrong:
         raise SystemExit(f"{scene.key}: unknown states {wrong}; use one of {list(STATES)}")
+
+    tags = spec.get("tags", [])
+    if not isinstance(tags, list):
+        raise SystemExit('"tags" not a list')
+    for i, t in enumerate(tags, 1):
+        if not isinstance(t, dict) or "part" not in t or "text" not in t:
+            raise SystemExit(f'tag {i} is not an object or has no "part" / no "text"')
+
+    spread = spec.get("spread", [])
+    if not isinstance(spread, list) or any(not isinstance(x, list) or len(x) != 2 for x in spread):
+        raise SystemExit('"spread" not a list of 2-item lists')
+    known = set(scene.links) | {(b, a) for a, b in scene.links}
+    bad_spread = {tuple(x) for x in spread} - known
+    if bad_spread:
+        raise SystemExit(f"{scene.key}: no spread crack for {sorted(bad_spread)}; valid {scene.links}")
+
+    m = spec.get("map", {})
+    if not isinstance(m, dict):
+        raise SystemExit('"map" not an object')
+    for k, v in m.items():
+        if not isinstance(v, dict):
+            raise SystemExit(f'map entry "{k}" not an object')
+        if "options" in v:
+            if not isinstance(v["options"], list) or any(not isinstance(o, dict) for o in v["options"]):
+                raise SystemExit(f'map entry "{k}" "options" not a list of objects')
+
+    bad_ids = (set(state) | {t["part"] for t in tags} | set(m)
+               | {x for pair in spread for x in pair}) - keys.keys()
+    if bad_ids:
+        raise SystemExit(f"{scene.key}: unknown part ids {sorted(bad_ids)}; valid {sorted(keys)}")
+
+
+def render(scene, spec=None, animate=False, inline=False):
+    """inline=True: keep only what is visible, width 100%, wobble on (for drawing in the chat)."""
+    spec = spec or {}
+    check_spec(spec, scene)
+    animate = animate or inline
+    state = spec.get("state", {})
     keys = scene.keys()
-    bad = (set(state) | {t["part"] for t in spec.get("tags", [])} | set(spec.get("map", {}))
-           | {x for pair in spec.get("spread", []) for x in pair}) - keys.keys()
-    if bad:
-        raise SystemExit(f"{scene.key}: unknown part ids {sorted(bad)}; valid {sorted(keys)}")
+
+    # Layout tags to find column width and total height
     x0, y0, w, h, lx = scene.bounds()
+    label_col = LABEL_COL
+    tags_layout, last = [], -1e9
+    for t in sorted(spec.get("tags", []), key=lambda t: scene.anchor(t["part"])[0][1]):
+        (ax, ay), _ = scene.anchor(t["part"])
+        ly = max(ay, last + 32)
+        last = ly
+        num, text, ref = t.get("n"), t["text"], t.get("ref")
+        label = (f"{num} " if num else "") + text
+        needed = text_w(label, 12) + 12
+        if ref:
+            needed = max(needed, text_w(ref, 11, mono=True) + 12)
+        label_col = max(label_col, needed)
+        tags_layout.append((t, ax, ay, ly, num, text, ref))
+
+    w += (label_col - LABEL_COL)
+    if tags_layout:
+        last_t, _, _, last_ly, _, _, last_ref = tags_layout[-1]
+        bottom = (last_ly + 18 if last_ref else last_ly + 4) + 10
+        if bottom > y0 + h:
+            h = bottom - y0
+
     size = 'width="100%"' if inline else f'width="{w:.0f}" height="{h:.0f}"'
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" {size} '
            f'viewBox="{x0:.0f} {y0:.0f} {w:.0f} {h:.0f}">']
@@ -224,9 +291,6 @@ def render(scene, spec=None, animate=False, inline=False):
         out.append("  </g>")
 
     spread = {tuple(x) for x in spec.get("spread", [])}
-    known = set(scene.links) | {(b, a) for a, b in scene.links}
-    if spread - known:
-        raise SystemExit(f"{scene.key}: no spread crack for {sorted(spread - known)}; valid {scene.links}")
     for a, b in scene.links:
         (_, pa), (_, pb) = scene.anchor(a), scene.anchor(b)
         pts, n = [], 8
@@ -241,25 +305,21 @@ def render(scene, spec=None, animate=False, inline=False):
         out.append(f'  <polyline id="spread-{a}-{b}" points="{fmt(pts)}" fill="none" stroke="{INK}" '
                    f'stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 3"{hide}/>')
 
-    tags, last = [], -1e9
-    for t in sorted(spec.get("tags", []), key=lambda t: scene.anchor(t["part"])[0][1]):
-        (ax, ay), _ = scene.anchor(t["part"])
-        ly = max(ay, last + 32)
-        last = ly
-        num = t.get("n")
+    tags_svg = []
+    for t, ax, ay, ly, num, text, ref in tags_layout:
         mark = ([f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="8" fill="{INK}"/>',
                  f'    <text x="{ax:.1f}" y="{ay+4:.1f}" text-anchor="middle" font-family="{FONT}" '
                  f'font-size="11" font-weight="600" fill="{PAPER}">{num}</text>'] if num else
                 [f'    <circle cx="{ax:.1f}" cy="{ay:.1f}" r="2.5" fill="{INK}"/>'])
-        tags += [
+        tags_svg += [
                  f'    <polyline points="{ax:.1f},{ay:.1f} {lx-8:.1f},{ly:.1f} {lx-2:.1f},{ly:.1f}" '
                  f'fill="none" stroke="{INK}" stroke-width="0.8"/>'] + mark + [
                  f'    <text x="{lx:.1f}" y="{ly+4:.1f}" font-family="{FONT}" font-size="12" '
-                 f'font-weight="600" fill="{INK}">{(str(num) + " ") if num else ""}{escape(t["text"])}</text>']
-        if t.get("ref"):
-            tags.append(f'    <text x="{lx:.1f}" y="{ly+18:.1f}" font-family="{MONO}" font-size="11" '
-                        f'fill="#6E6E76">{escape(t["ref"])}</text>')
-    out.append('  <g id="tags">' + ("\n" + "\n".join(tags) + "\n  " if tags else "") + "</g>")
+                 f'font-weight="600" fill="{INK}">{(str(num) + " ") if num else ""}{escape(text)}</text>']
+        if ref:
+            tags_svg.append(f'    <text x="{lx:.1f}" y="{ly+18:.1f}" font-family="{MONO}" font-size="11" '
+                            f'fill="#6E6E76">{escape(ref)}</text>')
+    out.append('  <g id="tags">' + ("\n" + "\n".join(tags_svg) + "\n  " if tags_svg else "") + "</g>")
     out.append("</svg>\n")
     return "\n".join(out)
 
@@ -326,15 +386,16 @@ def module():
 
 
 SCENES = [house(), complex_(), mixed_use(), module()]
-
-
-SCENES = [house(), complex_(), mixed_use(), module()]
 BY_KEY = {s.key: s for s in SCENES}
 
 
 # ---------------------------------------------------------------- map (analogy ↔ code)
 
 STATE_KO = {"ok": "정상", "warn": "흔들림", "broken": "고장"}
+
+
+def cell(v):
+    return str(v).replace("\n", " ").replace("|", "\\|")
 
 
 def map_md(spec, svg_name):
@@ -350,18 +411,21 @@ def map_md(spec, svg_name):
                   key=lambda k: (num.get(k) is None, num.get(k) or 0, k))
     for k in rows:
         e = m.get(k, {})
-        L.append(f"| {num.get(k) or ''} | `{k}` {names[k]} | {STATE_KO[state.get(k, 'ok')]} | {e.get('target', '')} "
-                 f"| {e.get('cause', '')} | {e.get('todo', '')} |")
+        L.append(f"| {num.get(k) or ''} | `{k}` {names[k]} | {STATE_KO[state.get(k, 'ok')]} | {cell(e.get('target', ''))} "
+                 f"| {cell(e.get('cause', ''))} | {cell(e.get('todo', ''))} |")
     L += ["", f"그림: [{svg_name}]({svg_name})"]
     if spec.get("spread"):
         L[-1] += " · 번짐: " + ", ".join(f"spread-{a}-{b}" for a, b in spec["spread"])
-    opts = [(num.get(k), k, o) for k in rows for o in m.get(k, {}).get("options", [])]
-    if opts:
+
+    if any(m.get(k, {}).get("options") for k in rows):
         L += ["", "## 고를 수 있는 공사 (비유 → 실제)", "",
               "| 번호 | 부위 | 고르기 | 공사 (비유) | 실제 작업 | 바뀌는 파일 |", "|---|---|---|---|---|---|"]
-        for i, (n, k, o) in enumerate(opts):
-            L.append(f"| {n or ''} | `{k}` | {chr(65 + i)} | {o.get('say', '')} | {o.get('do', '')} | {o.get('files', '')} |")
-    ok = [f"`{k}` {names[k]} = {m[k].get('target', '')}" for k in names if k in m and k not in rows]
+        for k in rows:
+            opts = m.get(k, {}).get("options", [])
+            for i, o in enumerate(opts):
+                L.append(f"| {num.get(k) or ''} | `{k}` | {chr(65 + i)} | {cell(o.get('say', ''))} | {cell(o.get('do', ''))} | {cell(o.get('files', ''))} |")
+
+    ok = [f"`{k}` {names[k]} = {cell(m[k].get('target', ''))}" for k in names if k in m and k not in rows]
     if ok:
         L += ["", "정상 부위: " + ", ".join(ok)]
     return "\n".join(L) + "\n"
@@ -381,8 +445,17 @@ def main(argv=None):
         return
     if not a.spec:
         ap.error("spec is required")
-    spec = json.load(open(a.spec, encoding="utf-8"))
-    sc = BY_KEY.get(spec.get("template")) or sys.exit(f"unknown template {spec.get('template')}; valid {sorted(BY_KEY)}")
+    try:
+        with open(a.spec, encoding="utf-8") as f:
+            spec = json.load(f)
+    except FileNotFoundError:
+        raise SystemExit(f"spec not found: {a.spec}")
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"{a.spec}: not valid JSON ({e})")
+
+    template_key = spec.get("template") if isinstance(spec, dict) else None
+    sc = BY_KEY.get(template_key) or sys.exit(f"unknown template {template_key}; valid {sorted(BY_KEY)}")
+    check_spec(spec, sc)
     base = os.path.splitext(a.spec)[0]
     with open(base + ".svg", "w", encoding="utf-8", newline="\n") as f:
         f.write(render(sc, spec))
