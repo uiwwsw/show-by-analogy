@@ -1,0 +1,8 @@
+{"topic":"주문 시스템","date":"2026-12-05","template":"building/house",
+ "state":{"pillar-3":"broken","pillar-1":"warn"},"spread":[["pillar-1","pillar-3"]],
+ "tags":[{"n":1,"part":"pillar-3","text":"고장: 순환 의존","ref":"order.ts:42"},{"n":2,"part":"pillar-1","text":"흔들림: ①에 묶임","ref":"cart.ts"}],
+ "map":{"pillar-3":{"name":"주문","target":"`src/order/`","cause":"주문↔결제 순환 의존 (`order.ts:42`)","todo":"결제 호출을 이벤트로 분리",
+   "options":[{"say":"엉킨 철근 끊고 우편함 두기","do":"`payment.charge()` 직접 호출 → `OrderPlaced` 이벤트","files":"order.ts, payment.ts, events.ts"},
+              {"say":"두 기둥 사이에 받침대 하나 끼우기","do":"`PaymentPort` 인터페이스로 뒤집고 주입","files":"order.ts, payment.ts, ports.ts"}]},
+  "pillar-1":{"name":"장바구니","target":"`src/cart/`","cause":"1번에 묶임","todo":"1번을 고치면 같이 풀림"},
+  "pillar-2":{"name":"회원","target":"`src/user/`"},"roof":{"name":"화면","target":"`src/pages/`"}}}

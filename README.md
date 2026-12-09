@@ -2,7 +2,7 @@
 
 코드 구조나 문제를 비개발자도 한눈에 볼 수 있게 **일상 비유 그림(SVG)**과 **근거 블록**으로 보여 주는 Claude Code 스킬이에요.
 
-![예시: 순환 의존](plugin/skills/show-by-analogy/examples/house.svg)
+![예시: 순환 의존](plugin-renderer/skills/show-by-analogy/examples/house.svg)
 
 ## 설치
 
@@ -28,11 +28,14 @@
 
 ## 구조
 
-- `plugin/skills/show-by-analogy/SKILL.md`: 세계와 모양 고르는 규칙, 부위 대응표
-- `plugin/skills/show-by-analogy/scripts/render.py`: 스펙(JSON) → 그림(SVG) + 대응표(MD). 표준 라이브러리만 써요
-- `tools/build.py`: 템플릿, 부위 표, 예시, 아이콘 생성 (플러그인에는 포함되지 않아요)
-- `references/style.md`: 공통 스타일 가이드
-- `tests/`: 렌더러 테스트. `python3 -B -m unittest discover -s tests`
+플러그인은 두 벌이에요. 스킬이 하는 일은 같고, 그림을 그리는 방법만 달라요.
+
+- `plugin-renderer/`: 스크립트가 그림을 그려요. 위 설치 명령으로 받는 것이 이쪽이에요
+  - `skills/show-by-analogy/SKILL.md`: 세계와 모양 고르는 규칙, 부위 대응표
+  - `skills/show-by-analogy/scripts/render.py`: 스펙(JSON) → 그림(SVG) + 대응표(MD). 표준 라이브러리만 써요
+- `plugin/`: 스크립트가 없는 판이에요. Claude가 템플릿을 베껴 상태를 바꾸고 라벨을 직접 적어요. 스크립트를 받지 않는 플러그인 디렉터리에는 이쪽을 내요. `tools/build.py`가 만들어 내니 직접 고치지 않아요
+- `tools/build.py`: 템플릿, 부위 표, 예시, `plugin/`을 생성. `tools/directory-edition.md`에 스크립트 없는 판에서 달라지는 문단이 있어요
+- `tests/`: 렌더러와 생성물 테스트. `python3 -B -m unittest discover -s tests`
 
 ## 라이선스
 

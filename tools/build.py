@@ -1,13 +1,21 @@
-"""Build the static files under plugin/. Drawing lives in plugin/skills/show-by-analogy/scripts/render.py.
+"""Build the generated files. Drawing lives in plugin-renderer/skills/show-by-analogy/scripts/render.py.
 
-    python tools/build.py
+    python tools/build.py            # add --icon to redraw the listing icon
 
-Writes:
-  plugin/skills/show-by-analogy/templates/<world>/<shape>.svg   every part drawn in three states
-  plugin/skills/show-by-analogy/references/parts.md             part ids, meanings, label points, wobble pivots
-  plugin/skills/show-by-analogy/examples/<name>.svg             from examples/<name>.json
-  prototype/<name>-animated.svg                                  the same, with the wobble switched on (local preview)
-  plugin/.claude-plugin/icon.png                                 512px listing icon
+Writes, in the renderer edition (plugin-renderer/, the source of truth):
+  skills/show-by-analogy/templates/<world>/<shape>.svg   every part drawn in three states
+  skills/show-by-analogy/references/parts.md             part ids and meanings
+  skills/show-by-analogy/examples/<name>.svg, .md        from examples/<name>.json
+  .claude-plugin/icon.png                                512px listing icon (only when missing, or with --icon)
+
+and from it:
+  plugin/                         the directory edition: the same skill without scripts/, for plugin
+                                  directories that take no scripts. Passages marked
+                                  <!-- edition:NAME -->...<!-- /edition --> in the renderer edition's
+                                  Markdown are swapped for the block NAME of tools/directory-edition.md,
+                                  and parts.md gains the coordinates needed to place labels by hand.
+  prototype/<name>-animated.svg   the examples with the wobble switched on (local preview)
+  show-by-analogy.zip             the renderer edition's skill, for uploading as a standalone skill
 
 Look: Hairline-like line drawing. White plates, thin grey lines, and one dark
 line for whatever is wrong. A state is never a colour: a part at risk leans and
@@ -25,29 +33,124 @@ accepts SVGs that just draw, so templates hold no <style>, animation or data-*.
 """
 import json
 import os
+import re
+import shutil
 import struct
 import sys
 sys.dont_write_bytecode = True
 import zipfile
 import zlib
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-SKILL = os.path.join(ROOT, "plugin", "skills", "show-by-analogy")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FULL = os.path.join(ROOT, "plugin-renderer")
+LITE = os.path.join(ROOT, "plugin")
+SKILL = os.path.join(FULL, "skills", "show-by-analogy")
+BLOCKS = os.path.join(ROOT, "tools", "directory-edition.md")
+# What a plugin directory takes from an unverified publisher, plus the SVG templates.
+ALLOWED = {".md", ".txt", ".json", ".yaml", ".yml", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg"}
 sys.path.insert(0, os.path.join(SKILL, "scripts"))
 from render import (INK, LINE_C, PAPER, SCENES, SINK, BY_KEY, box_faces, house, map_md, render)  # noqa: E402
 
-def parts_md():
-    L = ["# 부위 표 (자동 생성: tools/build.py, 직접 고치지 않음)", "",
-         "스펙(`state`, `tags`, `map`)에 쓰는 부위 id와 `spread`에 쓰는 쌍이에요. 좌표는 `scripts/render.py`가 계산해요.", ""]
+def parts_md(lite=False):
+    """lite=True: the directory edition's table, with the coordinates for placing labels by hand."""
+    if lite:
+        L = ["# 부위 표", "",
+             "스펙(`state`, `tags`, `map`)에 쓰는 부위 id와 `spread`에 쓰는 쌍, 라벨을 그릴 때 쓰는 좌표예요.", ""]
+    else:
+        L = ["# 부위 표 (자동 생성: tools/build.py, 직접 고치지 않음)", "",
+             "스펙(`state`, `tags`, `map`)에 쓰는 부위 id와 `spread`에 쓰는 쌍이에요. 좌표는 `scripts/render.py`가 계산해요.", ""]
     for s in SCENES:
-        L += [f"## `{s.key}` {s.title}", "", f"언제: {s.when}", "",
-              "| id | 그림 | 뜻 |", "|---|---|---|"]
+        L += [f"## `{s.key}` {s.title}", "", f"언제: {s.when}", ""]
+        if lite:
+            x0, y0, w, h, lx = s.bounds()
+            L += [f"그림 틀(viewBox): `{x0:.0f} {y0:.0f} {w:.0f} {h:.0f}` · 라벨 칸 x: `{lx:.1f}`", "",
+                  "| id | 그림 | 뜻 | 라벨 점 |", "|---|---|---|---|"]
+        else:
+            L += ["| id | 그림 | 뜻 |", "|---|---|---|"]
         for k, parts in s.keys().items():
-            L.append(f"| `{k}` | {parts[0].name} | {parts[0].meaning} |")
+            row = f"| `{k}` | {parts[0].name} | {parts[0].meaning} |"
+            if lite:
+                ax, ay = s.anchor(k)[0]
+                row += f" `{ax:.1f}, {ay:.1f}` |"
+            L.append(row)
         if s.links:
             L += ["", "spread 쌍: " + ", ".join(f'`["{a}", "{b}"]`' for a, b in s.links)]
         L.append("")
     return "\n".join(L)
+
+
+# ---------------------------------------------------------------- directory edition (no scripts)
+
+EDITION = re.compile(r"<!-- edition:([\w-]+) -->\n?(.*?)\n?<!-- /edition -->", re.S)
+
+
+def read_blocks(text):
+    """tools/directory-edition.md: a `<!-- block:NAME -->` line starts a block that runs to the next one."""
+    blocks, name = {}, None
+    for line in text.split("\n"):
+        m = re.fullmatch(r"<!-- block:([\w-]+) -->", line.strip())
+        if m:
+            name = m.group(1)
+            blocks[name] = []
+        elif name is not None:
+            blocks[name].append(line)
+    return {k: "\n".join(v).strip("\n") for k, v in blocks.items()}
+
+
+def to_lite(text, blocks, path):
+    """Swap every marked passage for its directory-edition block."""
+    def swap(m):
+        if m.group(1) not in blocks:
+            raise SystemExit(f"{path}: no block {m.group(1)} in tools/directory-edition.md")
+        return blocks[m.group(1)]
+    out = EDITION.sub(swap, text)
+    for word in ("render.py", "scripts/"):
+        if word in out:
+            raise SystemExit(f"{path}: directory edition still mentions the renderer script ({word})")
+    return out
+
+
+def lite_files():
+    """Every file of the directory edition as {path under plugin/: bytes}, built from the renderer edition."""
+    with open(BLOCKS, encoding="utf-8") as f:
+        blocks = read_blocks(f.read())
+    out = {}
+    meta = os.path.join(FULL, ".claude-plugin")
+    for f in sorted(os.listdir(meta)):
+        if not f.startswith("."):
+            with open(os.path.join(meta, f), "rb") as fh:
+                out[".claude-plugin/" + f] = fh.read()
+    for d, dirs, fs in os.walk(SKILL):
+        dirs[:] = sorted(x for x in dirs if x not in ("scripts", "__pycache__"))
+        for f in sorted(fs):
+            if f.startswith("."):
+                continue
+            full = os.path.join(d, f)
+            rel = os.path.relpath(full, SKILL).replace(os.sep, "/")
+            if rel == "references/parts.md":
+                data = parts_md(lite=True).encode("utf-8")
+            elif f.endswith(".md"):
+                with open(full, encoding="utf-8") as fh:
+                    data = to_lite(fh.read(), blocks, rel).encode("utf-8")
+            else:
+                with open(full, "rb") as fh:
+                    data = fh.read()
+            out["skills/show-by-analogy/" + rel] = data
+    for rel in out:
+        if os.path.splitext(rel)[1].lower() not in ALLOWED:
+            raise SystemExit(f"plugin/{rel}: a plugin directory does not take this file type")
+    return out
+
+
+def build_lite():
+    files = lite_files()
+    if os.path.isdir(LITE):
+        shutil.rmtree(LITE)
+    for rel, data in files.items():
+        path = os.path.join(LITE, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(data)
 
 
 # ---------------------------------------------------------------- icon
@@ -121,7 +224,11 @@ def main():
             write(os.path.join(ex, f[:-5] + ".svg"), render(sc, spec))
             write(os.path.join(ex, f[:-5] + ".md"), map_md(spec, f[:-5] + ".svg"))
             write(os.path.join(ROOT, "prototype", f[:-5] + "-animated.svg"), render(sc, spec, animate=True))
-    icon_png(os.path.join(ROOT, "plugin", ".claude-plugin", "icon.png"))
+    # The PNG bytes depend on the zlib at hand although the picture does not, so it is not redrawn every run.
+    icon = os.path.join(FULL, ".claude-plugin", "icon.png")
+    if "--icon" in sys.argv or not os.path.exists(icon):
+        icon_png(icon)
+    build_lite()
     with zipfile.ZipFile(os.path.join(ROOT, "show-by-analogy.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         for d, _, fs in os.walk(SKILL):
             for f in sorted(fs):

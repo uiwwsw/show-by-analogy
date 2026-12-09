@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="645" height="419" viewBox="-238 -184 645 419">
+  <rect x="-238" y="-184" width="645" height="419" rx="6" fill="#FFFFFF"/>
+  <g id="foundation">
+    <g id="foundation-ok">
+      <g stroke="#A4A4AC" stroke-width="1.0" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="0.0,-13.2 190.5,96.8 0.0,206.8 -190.5,96.8"/>
+        <polygon points="-190.5,110.0 0.0,220.0 0.0,206.8 -190.5,96.8"/>
+        <polygon points="190.5,110.0 0.0,220.0 0.0,206.8 190.5,96.8"/>
+      </g>
+    </g>
+    <g id="foundation-warn" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="0.0,-13.2 190.5,96.8 0.0,206.8 -190.5,96.8"/>
+        <polygon points="-190.5,110.0 0.0,220.0 0.0,206.8 -190.5,96.8"/>
+        <polygon points="190.5,110.0 0.0,220.0 0.0,206.8 190.5,96.8"/>
+      </g>
+    </g>
+    <g id="foundation-broken" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="0.0,-13.2 190.5,96.8 0.0,206.8 -190.5,96.8"/>
+        <polygon points="-190.5,110.0 0.0,220.0 0.0,206.8 -190.5,96.8"/>
+        <polygon points="190.5,110.0 0.0,220.0 0.0,206.8 190.5,96.8"/>
+      </g>
+    </g>
+  </g>
+  <g id="pipe">
+    <g id="pipe-ok">
+      <polyline points="160.0,136.4 160.0,4.4 182.9,0.0" fill="none" stroke="#C9C9CF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="pipe-warn" display="none">
+      <polyline points="160.0,136.4 160.0,4.4 182.9,0.0" fill="none" stroke="#232327" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4"/>
+    </g>
+    <g id="pipe-broken" display="none">
+      <polyline points="160.0,136.4 160.0,4.4 182.9,0.0" fill="none" stroke="#232327" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="16 12"/>
+    </g>
+  </g>
+  <g id="pillar-1">
+    <g id="pillar-1-ok">
+      <g stroke="#A4A4AC" stroke-width="1.0" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="-144.8,-22.0 -129.6,-13.2 -144.8,-4.4 -160.0,-13.2"/>
+        <polygon points="-160.0,96.8 -144.8,105.6 -144.8,-4.4 -160.0,-13.2"/>
+        <polygon points="-129.6,96.8 -144.8,105.6 -144.8,-4.4 -129.6,-13.2"/>
+      </g>
+    </g>
+    <g id="pillar-1-warn" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF" transform="rotate(3 -152.4 101.2)">
+        <polygon points="-144.8,-22.0 -129.6,-13.2 -144.8,-4.4 -160.0,-13.2"/>
+        <polygon points="-160.0,96.8 -144.8,105.6 -144.8,-4.4 -160.0,-13.2"/>
+        <polygon points="-129.6,96.8 -144.8,105.6 -144.8,-4.4 -129.6,-13.2"/>
+        <polyline points="-154.7,91.1 -151.4,84.8 -154.7,74.6 -151.4,68.3 -154.7,58.1 -151.4,51.8 -154.7,41.6" fill="none" stroke-dasharray="3 2"/>
+      </g>
+    </g>
+    <g id="pillar-1-broken" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF" transform="rotate(7 -152.4 101.2)">
+        <polygon points="-144.8,11.0 -129.6,19.8 -144.8,28.6 -160.0,19.8"/>
+        <polygon points="-160.0,96.8 -144.8,105.6 -144.8,28.6 -160.0,19.8"/>
+        <polygon points="-129.6,96.8 -144.8,105.6 -144.8,28.6 -129.6,19.8"/>
+        <polyline points="-154.7,93.7 -151.4,84.7 -154.7,71.9 -151.4,62.9 -154.7,50.1 -151.4,41.1 -154.7,28.3" fill="none"/>
+      </g>
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="-141.9,102.9 -132.4,108.4 -140.0,112.8 -149.6,107.3"/>
+        <polygon points="-149.6,113.9 -140.0,119.4 -140.0,112.8 -149.6,107.3"/>
+        <polygon points="-132.4,115.0 -140.0,119.4 -140.0,112.8 -132.4,108.4"/>
+      </g>
+    </g>
+  </g>
+  <g id="pillar-2">
+    <g id="pillar-2-ok">
+      <g stroke="#A4A4AC" stroke-width="1.0" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="-72.4,19.8 -57.2,28.6 -72.4,37.4 -87.6,28.6"/>
+        <polygon points="-87.6,138.6 -72.4,147.4 -72.4,37.4 -87.6,28.6"/>
+        <polygon points="-57.2,138.6 -72.4,147.4 -72.4,37.4 -57.2,28.6"/>
+      </g>
+    </g>
+    <g id="pillar-2-warn" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF" transform="rotate(3 -80.0 143.0)">
+        <polygon points="-72.4,19.8 -57.2,28.6 -72.4,37.4 -87.6,28.6"/>
+        <polygon points="-87.6,138.6 -72.4,147.4 -72.4,37.4 -87.6,28.6"/>
+        <polygon points="-57.2,138.6 -72.4,147.4 -72.4,37.4 -57.2,28.6"/>
+        <polyline points="-82.3,132.9 -79.0,126.6 -82.3,116.4 -79.0,110.1 -82.3,99.9 -79.0,93.6 -82.3,83.4" fill="none" stroke-dasharray="3 2"/>
+      </g>
+    </g>
+    <g id="pillar-2-broken" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF" transform="rotate(7 -80.0 143.0)">
+        <polygon points="-72.4,52.8 -57.2,61.6 -72.4,70.4 -87.6,61.6"/>
+        <polygon points="-87.6,138.6 -72.4,147.4 -72.4,70.4 -87.6,61.6"/>
+        <polygon points="-57.2,138.6 -72.4,147.4 -72.4,70.4 -57.2,61.6"/>
+        <polyline points="-82.3,135.5 -79.0,126.5 -82.3,113.7 -79.0,104.7 -82.3,91.9 -79.0,82.9 -82.3,70.1" fill="none"/>
+      </g>
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="-69.5,144.6 -60.0,150.1 -67.6,154.6 -77.2,149.1"/>
+        <polygon points="-77.2,155.7 -67.6,161.2 -67.6,154.6 -77.2,149.1"/>
+        <polygon points="-60.0,156.8 -67.6,161.2 -67.6,154.6 -60.0,150.1"/>
+      </g>
+    </g>
+  </g>
+  <g id="pillar-3">
+    <g id="pillar-3-ok">
+      <g stroke="#A4A4AC" stroke-width="1.0" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="0.0,61.6 15.2,70.4 0.0,79.2 -15.2,70.4"/>
+        <polygon points="-15.2,180.4 0.0,189.2 0.0,79.2 -15.2,70.4"/>
+        <polygon points="15.2,180.4 0.0,189.2 0.0,79.2 15.2,70.4"/>
+      </g>
+    </g>
+    <g id="pillar-3-warn" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF" transform="rotate(3 -7.6 184.8)">
+        <polygon points="0.0,61.6 15.2,70.4 0.0,79.2 -15.2,70.4"/>
+        <polygon points="-15.2,180.4 0.0,189.2 0.0,79.2 -15.2,70.4"/>
+        <polygon points="15.2,180.4 0.0,189.2 0.0,79.2 15.2,70.4"/>
+        <polyline points="-9.9,174.7 -6.6,168.4 -9.9,158.2 -6.6,151.9 -9.9,141.7 -6.6,135.4 -9.9,125.2" fill="none" stroke-dasharray="3 2"/>
+      </g>
+    </g>
+    <g id="pillar-3-broken" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF" transform="rotate(7 -7.6 184.8)">
+        <polygon points="0.0,94.6 15.2,103.4 0.0,112.2 -15.2,103.4"/>
+        <polygon points="-15.2,180.4 0.0,189.2 0.0,112.2 -15.2,103.4"/>
+        <polygon points="15.2,180.4 0.0,189.2 0.0,112.2 15.2,103.4"/>
+        <polyline points="-9.9,177.3 -6.6,168.3 -9.9,155.5 -6.6,146.5 -9.9,133.7 -6.6,124.7 -9.9,111.9" fill="none"/>
+      </g>
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="2.9,186.4 12.4,191.9 4.8,196.4 -4.8,190.9"/>
+        <polygon points="-4.8,197.5 4.8,203.0 4.8,196.4 -4.8,190.9"/>
+        <polygon points="12.4,198.6 4.8,203.0 4.8,196.4 12.4,191.9"/>
+      </g>
+    </g>
+  </g>
+  <g id="door">
+    <g id="door-ok">
+      <g stroke="#A4A4AC" stroke-width="1.0" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="-135.3,53.9 -104.8,71.5 -109.6,74.3 -140.0,56.6"/>
+        <polygon points="-140.0,118.2 -109.6,135.9 -109.6,74.3 -140.0,56.6"/>
+        <polygon points="-104.8,133.1 -109.6,135.9 -109.6,74.3 -104.8,71.5"/>
+      </g>
+    </g>
+    <g id="door-warn" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF" transform="rotate(3 -124.8 127.0)">
+        <polygon points="-135.3,53.9 -104.8,71.5 -109.6,74.3 -140.0,56.6"/>
+        <polygon points="-140.0,118.2 -109.6,135.9 -109.6,74.3 -140.0,56.6"/>
+        <polygon points="-104.8,133.1 -109.6,135.9 -109.6,74.3 -104.8,71.5"/>
+        <polyline points="-129.4,119.5 -122.7,118.7 -129.4,110.2 -122.7,109.5 -129.4,101.0 -122.7,100.3 -129.4,91.8" fill="none" stroke-dasharray="3 2"/>
+      </g>
+    </g>
+    <g id="door-broken" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF" transform="rotate(7 -124.8 127.0)">
+        <polygon points="-135.3,72.4 -104.8,90.0 -109.6,92.7 -140.0,75.1"/>
+        <polygon points="-140.0,118.2 -109.6,135.9 -109.6,92.7 -140.0,75.1"/>
+        <polygon points="-104.8,133.1 -109.6,135.9 -109.6,92.7 -104.8,90.0"/>
+        <polyline points="-129.4,121.0 -122.7,118.7 -129.4,108.7 -122.7,106.5 -129.4,96.5 -122.7,94.3 -129.4,84.3" fill="none"/>
+      </g>
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="-106.7,133.1 -97.2,138.6 -104.8,143.0 -114.3,137.5"/>
+        <polygon points="-114.3,144.1 -104.8,149.6 -104.8,143.0 -114.3,137.5"/>
+        <polygon points="-97.2,145.2 -104.8,149.6 -104.8,143.0 -97.2,138.6"/>
+      </g>
+    </g>
+  </g>
+  <g id="floor">
+    <g id="floor-ok">
+      <g stroke="#A4A4AC" stroke-width="1.0" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="0.0,-136.4 190.5,-26.4 0.0,83.6 -190.5,-26.4"/>
+        <polygon points="-190.5,-13.2 0.0,96.8 0.0,83.6 -190.5,-26.4"/>
+        <polygon points="190.5,-13.2 0.0,96.8 0.0,83.6 190.5,-26.4"/>
+      </g>
+    </g>
+    <g id="floor-warn" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="0.0,-136.4 190.5,-26.4 0.0,83.6 -190.5,-26.4"/>
+        <polygon points="-190.5,-13.2 0.0,96.8 0.0,83.6 -190.5,-26.4"/>
+        <polygon points="190.5,-13.2 0.0,96.8 0.0,83.6 190.5,-26.4"/>
+      </g>
+    </g>
+    <g id="floor-broken" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="0.0,-136.4 190.5,-26.4 0.0,83.6 -190.5,-26.4"/>
+        <polygon points="-190.5,-13.2 0.0,96.8 0.0,83.6 -190.5,-26.4"/>
+        <polygon points="190.5,-13.2 0.0,96.8 0.0,83.6 190.5,-26.4"/>
+      </g>
+    </g>
+  </g>
+  <g id="roof">
+    <g id="roof-ok">
+      <g stroke="#A4A4AC" stroke-width="1.0" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="-209.6,-26.4 0.0,94.6 0.0,-105.6"/>
+        <polygon points="209.6,-26.4 0.0,94.6 0.0,-105.6"/>
+      </g>
+    </g>
+    <g id="roof-warn" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="-209.6,-26.4 0.0,94.6 0.0,-105.6"/>
+        <polygon points="209.6,-26.4 0.0,94.6 0.0,-105.6"/>
+        <polyline points="-150.7,9.9 -128.0,-1.6 -121.4,-13.2 -98.7,-24.8 -92.0,-36.3 -69.4,-47.9" fill="none"/>
+      </g>
+    </g>
+    <g id="roof-broken" display="none">
+      <g stroke="#232327" stroke-width="1.5" stroke-linejoin="round" fill="#FFFFFF">
+        <polygon points="-209.6,-26.4 0.0,94.6 11.4,-81.4"/>
+        <polygon points="209.6,-26.4 0.0,94.6 11.4,-81.4"/>
+        <polyline points="-150.7,9.9 -111.1,-8.4 -87.5,-26.6 -47.8,-44.9 -24.2,-63.1 15.4,-81.4" fill="none"/>
+      </g>
+    </g>
+  </g>
+  <polyline id="spread-pillar-1-pillar-2" points="-152.4,101.2 -143.4,111.4 -134.3,106.7 -125.3,121.9 -116.2,117.1 -107.2,132.3 -98.1,127.6 -89.1,142.8 -80.0,143.0" fill="none" stroke="#232327" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 3" display="none"/>
+  <polyline id="spread-pillar-2-pillar-3" points="-80.0,143.0 -71.0,153.2 -61.9,148.5 -52.9,163.7 -43.8,158.9 -34.8,174.1 -25.7,169.4 -16.7,184.6 -7.6,184.8" fill="none" stroke="#232327" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 3" display="none"/>
+  <polyline id="spread-pillar-1-pillar-3" points="-152.4,101.2 -134.3,116.7 -116.2,117.1 -98.1,137.6 -80.0,138.0 -61.9,158.5 -43.8,158.9 -25.7,179.4 -7.6,184.8" fill="none" stroke="#232327" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 3" display="none"/>
+  <polyline id="spread-door-pillar-1" points="-124.8,127.0 -128.2,128.8 -131.7,115.6 -135.2,122.4 -138.6,109.1 -142.1,115.9 -145.5,102.7 -149.0,109.4 -152.4,101.2" fill="none" stroke="#232327" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 3" display="none"/>
+  <g id="tags"></g>
+</svg>
